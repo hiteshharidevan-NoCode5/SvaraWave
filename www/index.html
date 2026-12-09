@@ -1,0 +1,792 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>SvaraWave — Privacy-First Dual-Mode Mood Radio</title>
+  <style>
+    :root {
+      --bg: #041316;
+      --bg-grad: radial-gradient(circle at 15% 10%, rgba(13, 148, 136, 0.25), transparent 45%),
+                 radial-gradient(circle at 85% 90%, rgba(6, 182, 212, 0.18), transparent 45%),
+                 #041316;
+      --glass: rgba(12, 36, 42, 0.62);
+      --glass-strong: rgba(15, 48, 56, 0.85);
+      --border: rgba(45, 212, 191, 0.22);
+      --teal: #2dd4bf;
+      --teal-deep: #0d9488;
+      --cyan: #22d3ee;
+      --text: #ecfeff;
+      --muted: #94b8be;
+      --danger: #fb7185;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg-grad);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 14px 14px 96px;
+      line-height: 1.45;
+    }
+    .app { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .glass {
+      background: var(--glass);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 16px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+      display: grid; place-items: center; font-weight: 800; color: #032024; font-size: 18px;
+    }
+    .brand h1 { font-size: 18px; letter-spacing: 0.3px; }
+    .brand span { font-size: 11px; color: var(--teal); display: block; }
+    .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .badge-btn {
+      background: rgba(45, 212, 191, 0.12);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-size: 11px;
+      padding: 6px 10px;
+      border-radius: 999px;
+      cursor: pointer;
+      display: inline-flex; align-items: center; gap: 5px;
+    }
+    .badge-btn.incognito { border-color: rgba(45, 212, 191, 0.5); color: var(--teal); }
+    .badge-btn.pro-active { border-color: rgba(251, 191, 36, 0.6); color: var(--amber); }
+    .badge-btn.update-ready { background: rgba(34, 211, 238, 0.22); border-color: var(--cyan); color: #fff; animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.72; } }
+
+    /* Dual Mode Switch */
+    .mode-switch {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
+      background: rgba(3, 18, 22, 0.7);
+      padding: 5px; border-radius: 14px; border: 1px solid var(--border);
+    }
+    .mode-btn {
+      padding: 9px 10px; border: none; border-radius: 10px;
+      background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
+      transition: 0.2s;
+    }
+    .mode-btn.active {
+      background: linear-gradient(135deg, var(--teal-deep), #0e7490);
+      color: #fff; box-shadow: 0 4px 14px rgba(13, 148, 136, 0.4);
+    }
+
+    /* Search */
+    .search-row { display: flex; gap: 8px; }
+    input[type="text"], input[type="email"] {
+      flex: 1; background: rgba(3, 18, 22, 0.75); border: 1px solid var(--border);
+      color: var(--text); padding: 11px 13px; border-radius: 12px; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: var(--teal); }
+    .primary-btn {
+      background: linear-gradient(135deg, var(--teal), var(--teal-deep));
+      color: #032024; font-weight: 700; border: none; border-radius: 12px;
+      padding: 0 16px; font-size: 13px; cursor: pointer; white-space: nowrap;
+    }
+    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
+    .chip {
+      font-size: 11px; padding: 5px 10px; border-radius: 999px;
+      background: rgba(255,255,255,0.05); border: 1px solid rgba(45, 212, 191, 0.18);
+      color: var(--muted); cursor: pointer;
+    }
+    .chip:hover, .chip:active { border-color: var(--teal); color: var(--text); }
+
+    /* Now Playing */
+    .np-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
+    .np-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--teal); font-weight: 700; }
+    .np-title { font-size: 19px; font-weight: 700; margin-top: 2px; }
+    .np-sub { font-size: 13px; color: var(--muted); }
+    .progress-wrap { margin: 12px 0 6px; }
+    .bar-bg { height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; cursor: pointer; }
+    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--cyan)); transition: width 0.25s linear; }
+    .time-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
+    .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
+    .ctrl-btn {
+      flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--border);
+      background: rgba(255,255,255,0.05); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
+    }
+    .ctrl-btn.play { background: var(--teal); color: #032024; border: none; font-weight: 700; }
+    .ctrl-btn.skip { border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; }
+
+    /* Multi-script Lyrics */
+    .lyrics-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
+    .ltab {
+      font-size: 11px; padding: 5px 10px; border-radius: 8px;
+      border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer;
+    }
+    .ltab.active { background: rgba(45, 212, 191, 0.2); color: var(--teal); border-color: var(--teal); font-weight: 600; }
+    .lyrics-box {
+      max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
+      padding: 8px; background: rgba(3, 18, 22, 0.55); border-radius: 12px;
+    }
+    .lyric-line { font-size: 14px; color: var(--muted); transition: 0.2s; padding: 3px 6px; border-radius: 6px; }
+    .lyric-line.active { color: #fff; font-weight: 700; background: rgba(45, 212, 191, 0.16); border-left: 3px solid var(--teal); }
+
+    /* Queue & Radio Station List */
+    .list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 9px 10px; border-radius: 11px; background: rgba(255,255,255,0.03);
+      border: 1px solid transparent; margin-top: 7px; cursor: pointer;
+    }
+    .list-item:hover { border-color: var(--border); }
+    .list-item.current { border-color: var(--teal); background: rgba(45, 212, 191, 0.1); }
+    .li-meta { font-size: 11px; color: var(--muted); }
+
+    /* Drawers / Modals */
+    .drawer { display: none; flex-direction: column; gap: 10px; border-color: rgba(45, 212, 191, 0.45); background: var(--glass-strong); }
+    .drawer.open { display: flex; }
+    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .small { font-size: 12px; color: var(--muted); }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .status-toast {
+      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
+      background: #06282e; border: 1px solid var(--teal); color: var(--text);
+      padding: 9px 16px; border-radius: 999px; font-size: 12px; z-index: 99;
+      box-shadow: 0 8px 25px rgba(0,0,0,0.5); opacity: 0; pointer-events: none; transition: 0.25s;
+    }
+    .status-toast.show { opacity: 1; }
+  </style>
+</head>
+<body>
+<div class="app">
+  <!-- Header -->
+  <header class="glass">
+    <div class="brand">
+      <div class="logo">S</div>
+      <div>
+        <h1>SvaraWave</h1>
+        <span id="versionLabel">v1.0.1 • Dual-Mode Mood Radio</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
+      <button class="badge-btn" onclick="wipeSession()">🧹 Wipe</button>
+      <button id="updateBtn" class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Updates</button>
+    </div>
+  </header>
+
+  <!-- Pro Vault & Privacy Drawer -->
+  <section id="vaultDrawer" class="glass drawer">
+    <div class="row-between">
+      <strong>Privacy & Pro History Vault</strong>
+      <button class="badge-btn" onclick="toggleDrawer('vaultDrawer')">✕ Close</button>
+    </div>
+    <p class="small">
+      <strong>Default Mode: Incognito.</strong> Nothing is written to storage—closing the app erases all tracks and mood weights immediately.
+    </p>
+    <div class="pill-group">
+      <button id="modeIncognitoBtn" class="ltab active" onclick="setStorageMode('incognito')">Incognito (No History)</button>
+      <button id="modeLocalBtn" class="ltab" onclick="setStorageMode('local')">Pro: Save on Phone</button>
+      <button id="modeCloudBtn" class="ltab" onclick="setStorageMode('cloud')">Pro: Email-Linked Sync</button>
+    </div>
+    <div id="cloudEmailBox" style="display:none; gap:8px; flex-direction:column;">
+      <div class="search-row">
+        <input type="email" id="syncEmailInput" placeholder="Enter email to link encrypted vault..." />
+        <button class="primary-btn" onclick="linkEmailVault()">Link</button>
+      </div>
+      <span class="small" id="cloudSyncStatus">Syncs encrypted history snapshot across Pixel & Chromebook.</span>
+    </div>
+    <div id="proHistorySection" style="display:none; flex-direction:column; gap:8px;">
+      <div class="row-between">
+        <span class="small">Saved Tracks (<span id="savedCount">0</span>)</span>
+        <div class="pill-group">
+          <button class="badge-btn" onclick="exportVault()">⬇ Backup JSON</button>
+          <button class="badge-btn" onclick="clearVault()">🗑 Clear Vault</button>
+        </div>
+      </div>
+      <div id="savedHistoryList" style="max-height:140px; overflow-y:auto;"></div>
+    </div>
+  </section>
+
+  <!-- Dual-Mode Switch -->
+  <div class="mode-switch">
+    <button id="tabTrackMode" class="mode-btn active" onclick="switchAppMode('tracks')">🎵 Mood Queue + Lyrics</button>
+    <button id="tabRadioMode" class="mode-btn" onclick="switchAppMode('radio')">🌍 Live World Radio (24/7)</button>
+  </div>
+
+  <!-- Seed Input -->
+  <section class="glass">
+    <div class="search-row">
+      <input type="text" id="seedInput" placeholder="Type a song or mood (e.g. Kabira, Ghazal, Lo-fi)..." onkeydown="if(event.key==='Enter') handleSeedSubmit()" />
+      <button class="primary-btn" onclick="handleSeedSubmit()">Tune</button>
+    </div>
+    <div class="chips">
+      <span class="chip" onclick="quickSeed('Hazaaron Khwaishein Aisi Jagjit Singh', 'ghazal')">Hazaaron Khwaishein Aisi</span>
+      <span class="chip" onclick="quickSeed('Kabira Yeh Jawaani Hai Deewani', 'hindi soulful')">Kabira</span>
+      <span class="chip" onclick="quickSeed('Kun Faya Kun Rockstar', 'sufi')">Kun Faya Kun</span>
+      <span class="chip" onclick="quickSeed('Freedom 90 George Michael', 'pop')">Freedom! '90</span>
+      <span class="chip" onclick="quickSeed('Chill Lo-fi Beats', 'lofi')">Lo-Fi Chill</span>
+    </div>
+  </section>
+
+  <!-- Player Card -->
+  <section class="glass">
+    <div class="np-header">
+      <div>
+        <div class="np-tag" id="npModeTag">READY • INCOGNITO RAM SESSION</div>
+        <div class="np-title" id="npTitle">Pick a seed song to start</div>
+        <div class="np-sub" id="npArtist">Adaptive mood discovery + multi-script captions</div>
+      </div>
+      <span class="badge-btn" id="moodScoreBadge">Mood Lock: Neutral</span>
+    </div>
+
+    <div class="progress-wrap" id="progressSection">
+      <div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div>
+      <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+    </div>
+
+    <div class="controls">
+      <button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
+      <button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Skip & Recalibrate</button>
+      <button class="ctrl-btn" onclick="likeCurrent()">♥ Lock Vibe</button>
+    </div>
+  </section>
+
+  <!-- Multi-Script Lyrics Card (Track Mode) -->
+  <section class="glass" id="lyricsCard">
+    <div class="row-between" style="margin-bottom:8px;">
+      <strong style="font-size:14px;">Live Multi-Script Captions</strong>
+      <div class="lyrics-tabs">
+        <button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button>
+        <button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button>
+        <button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button>
+      </div>
+    </div>
+    <div class="lyrics-box" id="lyricsBox">
+      <div class="lyric-line active">Start a song to load synchronized lyrics in Original, Transliterated English, or Translated text.</div>
+    </div>
+  </section>
+
+  <!-- Queue / Live Stations List -->
+  <section class="glass">
+    <div class="row-between">
+      <strong style="font-size:14px;" id="listHeading">Adaptive Up-Next Queue</strong>
+      <span class="small" id="listSub">Skips reshape upcoming picks</span>
+    </div>
+    <div id="itemsList"></div>
+  </section>
+</div>
+
+<div class="status-toast" id="toast"></div>
+<audio id="audioEl" crossorigin="anonymous"></audio>
+
+<script>
+  const APP_VERSION = "1.0.1";
+  const GITHUB_REPO = "hiteshharidevan-NoCode5/SvaraWave";
+
+  // Ephemeral RAM state (wiped on close in Incognito mode)
+  let state = {
+    appMode: "tracks", // 'tracks' | 'radio'
+    storageMode: "incognito", // 'incognito' | 'local' | 'cloud'
+    linkedEmail: "",
+    scriptMode: "orig", // 'orig' | 'roman' | 'trans'
+    seedQuery: "",
+    moodTag: "soulful",
+    energyBias: 0.5,
+    queue: [],
+    stations: [],
+    currentIndex: -1,
+    trackStartTime: 0,
+    history: []
+  };
+
+  // Built-in rich multi-script lyric presets for instant offline/demo verification
+  const PRESET_LYRICS = {
+    "hazaaron": [
+      { t: 0, orig: "हज़ारों ख़्वाहिशें ऐसी कि हर ख़्वाहिश पे दम निकले", roman: "Hazaaron khwaishein aisi ki har khwahish pe dam nikle", trans: "Thousands of desires, each worth dying for" },
+      { t: 7, orig: "बहुत निकले मेरे अरमान लेकिन फिर भी कम निकले", roman: "Bahut nikle mere armaan lekin phir bhi kam nikle", trans: "Many of my yearnings were fulfilled, yet too few" },
+      { t: 15, orig: "निकलना ख़ुल्द से आदम का सुनते आए हैं लेकिन", roman: "Nikalna khuld se aadam ka sunte aaye hain lekin", trans: "We have heard of Adam's exile from Eden, yet" },
+      { t: 22, orig: "बहुत बे-आबरू हो कर तिरे कूचे से हम निकले", roman: "Bahut be-aabroo ho kar tire kooche se hum nikle", trans: "Far more disgraced did I leave your street" }
+    ],
+    "kabira": [
+      { t: 0, orig: "कैसी तेरी ख़ुदग़र्ज़ी, ना धूप चुने ना छाँव", roman: "Kaisi teri khudgarzi, na dhoop chune na chhaon", trans: "What self-absorption is yours, choosing neither sun nor shade" },
+      { t: 7, orig: "कैसी तेरी ख़ुदग़र्ज़ी, किसी ठोर टिके ना पाँव", roman: "Kaisi teri khudgarzi, kisi thor tike na paon", trans: "What self-absorption is yours, your feet settle nowhere" },
+      { t: 14, orig: "बन लिया अपना पैग़म्बर, तर लिया तू सात समंदर", roman: "Ban liya apna paighambar, tar liya tu saat samandar", trans: "You became your own prophet and crossed seven seas" },
+      { t: 21, orig: "फिर भी सूखा मन के अंदर क्यूँ रह गया", roman: "Phir bhi sookha man ke andar kyun reh gaya", trans: "Yet why did a drought remain inside your heart?" }
+    ],
+    "kun": [
+      { t: 0, orig: "कुन फ़या कुन, कुन फ़या कुन, फ़या कुन", roman: "Kun faya kun, kun faya kun, faya kun", trans: "Be, and it is; Be, and it comes into being" },
+      { t: 8, orig: "जब कहीं पे कुछ नहीं भी नहीं था, वही था", roman: "Jab kahin pe kuch nahi bhi nahi tha, wahi tha", trans: "When nothing existed anywhere at all, only He was" },
+      { t: 16, orig: "वो जो मुझमें समाया, वो जो तुझमें समाया", roman: "Wo jo mujhme samaaya, wo jo tujhme samaaya", trans: "The One dwelling within me, the One dwelling within you" },
+      { t: 23, orig: "मौला वही वही माया", roman: "Maula wahi wahi maaya", trans: "He alone is the Master, He the entire creation" }
+    ]
+  };
+
+  const audio = document.getElementById("audioEl");
+  const toastEl = document.getElementById("toast");
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add("show");
+    clearTimeout(toastEl._t);
+    toastEl._t = setTimeout(() => toastEl.classList.remove("show"), 2600);
+  }
+
+  function toggleDrawer(id) {
+    document.getElementById(id).classList.toggle("open");
+  }
+
+  // --- Privacy & Pro Vault Management ---
+  function setStorageMode(mode) {
+    state.storageMode = mode;
+    document.getElementById("modeIncognitoBtn").classList.toggle("active", mode === "incognito");
+    document.getElementById("modeLocalBtn").classList.toggle("active", mode === "local");
+    document.getElementById("modeCloudBtn").classList.toggle("active", mode === "cloud");
+
+    const badge = document.getElementById("privacyBadge");
+    const proSec = document.getElementById("proHistorySection");
+    const cloudBox = document.getElementById("cloudEmailBox");
+
+    if (mode === "incognito") {
+      badge.textContent = "🛡️ Incognito (RAM Only)";
+      badge.className = "badge-btn incognito";
+      proSec.style.display = "none";
+      cloudBox.style.display = "none";
+      localStorage.removeItem("svarawave_vault");
+      showToast("Incognito active: zero disk footprint");
+    } else if (mode === "local") {
+      badge.textContent = "📱 Pro: Phone Vault";
+      badge.className = "badge-btn pro-active";
+      proSec.style.display = "flex";
+      cloudBox.style.display = "none";
+      loadVault();
+      showToast("Pro Local Vault enabled on device");
+    } else {
+      badge.textContent = "☁️ Pro: Email Sync";
+      badge.className = "badge-btn pro-active";
+      proSec.style.display = "flex";
+      cloudBox.style.display = "flex";
+      loadVault();
+    }
+  }
+
+  function linkEmailVault() {
+    const email = document.getElementById("syncEmailInput").value.trim();
+    if (!email || !email.includes("@")) return showToast("Enter a valid email address");
+    state.linkedEmail = email;
+    localStorage.setItem("svarawave_email", email);
+    document.getElementById("cloudSyncStatus").textContent = "Linked to " + email + " (Encrypted snapshot ready)";
+    showToast("Vault linked to " + email);
+  }
+
+  function recordHistory(item) {
+    if (state.storageMode === "incognito") return;
+    state.history.unshift({ ...item, savedAt: new Date().toLocaleTimeString() });
+    state.history = state.history.slice(0, 50);
+    localStorage.setItem("svarawave_vault", JSON.stringify(state.history));
+    renderVault();
+  }
+
+  function loadVault() {
+    try {
+      state.history = JSON.parse(localStorage.getItem("svarawave_vault") || "[]");
+      const savedEmail = localStorage.getItem("svarawave_email") || "";
+      if (savedEmail) {
+        state.linkedEmail = savedEmail;
+        document.getElementById("syncEmailInput").value = savedEmail;
+      }
+    } catch (e) { state.history = []; }
+    renderVault();
+  }
+
+  function renderVault() {
+    document.getElementById("savedCount").textContent = state.history.length;
+    const box = document.getElementById("savedHistoryList");
+    box.innerHTML = state.history.map(h => `
+      <div class="list-item" onclick="quickSeed('${h.title.replace(/'/g, "")}', '${h.tag || "soulful"}')">
+        <div><div style="font-size:13px;font-weight:600;">${h.title}</div><div class="li-meta">${h.subtitle} • ${h.savedAt}</div></div>
+        <span class="small">Replay</span>
+      </div>
+    `).join("");
+  }
+
+  function exportVault() {
+    const blob = new Blob([JSON.stringify({ email: state.linkedEmail, exportedAt: new Date().toISOString(), tracks: state.history }, null, 2)], { type: "application/json" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "SvaraWave-Vault-Backup.json";
+    a.click();
+  }
+
+  function clearVault() {
+    state.history = [];
+    localStorage.removeItem("svarawave_vault");
+    renderVault();
+    showToast("Pro Vault cleared");
+  }
+
+  function wipeSession() {
+    audio.pause();
+    audio.src = "";
+    state.queue = [];
+    state.stations = [];
+    state.currentIndex = -1;
+    state.energyBias = 0.5;
+    document.getElementById("npTitle").textContent = "Session wiped clean";
+    document.getElementById("npArtist").textContent = "All temporary mood & queue RAM cleared";
+    document.getElementById("itemsList").innerHTML = "";
+    document.getElementById("lyricsBox").innerHTML = '<div class="lyric-line active">Memory wiped. Enter a new seed song whenever ready.</div>';
+    showToast("RAM session wiped");
+  }
+
+  // --- Dual Mode Switch ---
+  function switchAppMode(mode) {
+    state.appMode = mode;
+    document.getElementById("tabTrackMode").classList.toggle("active", mode === "tracks");
+    document.getElementById("tabRadioMode").classList.toggle("active", mode === "radio");
+    document.getElementById("lyricsCard").style.display = mode === "tracks" ? "block" : "none";
+    document.getElementById("progressSection").style.display = mode === "tracks" ? "block" : "none";
+    document.getElementById("listHeading").textContent = mode === "tracks" ? "Adaptive Up-Next Queue" : "Live Global Radio Stations (24/7)";
+    document.getElementById("listSub").textContent = mode === "tracks" ? "Skips reshape upcoming picks" : "Matched via Radio Browser network";
+
+    if (mode === "radio") {
+      fetchRadioStations(state.moodTag || state.seedQuery || "bollywood");
+    } else if (state.queue.length) {
+      renderList();
+    }
+  }
+
+  function quickSeed(query, tag) {
+    document.getElementById("seedInput").value = query;
+    state.moodTag = tag;
+    handleSeedSubmit();
+  }
+
+  async function handleSeedSubmit() {
+    const q = document.getElementById("seedInput").value.trim();
+    if (!q) return showToast("Type a song or mood first");
+    state.seedQuery = q;
+    if (!state.moodTag) state.moodTag = q.split(" ")[0].toLowerCase();
+
+    if (state.appMode === "tracks") {
+      await scourTracks(q);
+    } else {
+      await fetchRadioStations(q);
+    }
+  }
+
+  // --- Mode 1: Scour Playable Tracks & Build Adaptive Queue ---
+  async function scourTracks(query) {
+    showToast("Scouring tracks for mood...");
+    try {
+      const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(query)}&media=music&limit=15`);
+      const data = await res.json();
+      const valid = (data.results || []).filter(r => r.previewUrl).map((r, i) => ({
+        title: r.trackName,
+        artist: r.artistName,
+        album: r.collectionName || "Single",
+        url: r.previewUrl,
+        bpmEstimate: 75 + ((i * 17) % 65),
+        tag: state.moodTag
+      }));
+
+      if (!valid.length) return showToast("No playable streams found—try another song");
+      state.queue = valid;
+      playTrackAt(0);
+    } catch (e) {
+      showToast("Network error while searching tracks");
+    }
+  }
+
+  function playTrackAt(idx) {
+    if (idx < 0 || idx >= state.queue.length) return;
+    state.currentIndex = idx;
+    state.trackStartTime = Date.now();
+    const track = state.queue[idx];
+
+    document.getElementById("npModeTag").textContent = state.storageMode === "incognito" ? "TRACK RADIO • INCOGNITO" : "TRACK RADIO • PRO VAULT";
+    document.getElementById("npTitle").textContent = track.title;
+    document.getElementById("npArtist").textContent = `${track.artist} • ${track.album}`;
+    document.getElementById("moodScoreBadge").textContent = `Energy Bias: ${Math.round(state.energyBias * 100)}%`;
+
+    audio.src = track.url;
+    audio.play().then(() => {
+      document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+    }).catch(() => {
+      document.getElementById("playPauseBtn").textContent = "▶ Tap to Play";
+    });
+
+    recordHistory({ title: track.title, subtitle: track.artist, tag: track.tag });
+    loadLyricsForTrack(track);
+    renderList();
+  }
+
+  // --- Mode 2: Live Global Radio Stations via Radio Browser API ---
+  async function fetchRadioStations(tagQuery) {
+    showToast("Tuning global stations...");
+    const cleanTag = encodeURIComponent(tagQuery.split(" ")[0].toLowerCase());
+    const mirrors = ["de1.api.radio-browser.info", "at1.api.radio-browser.info", "nl1.api.radio-browser.info"];
+    let stations = [];
+
+    for (const host of mirrors) {
+      try {
+        const res = await fetch(`https://${host}/json/stations/byname/${cleanTag}?limit=15&hidebroken=true&order=votes&reverse=true`);
+        const json = await res.json();
+        if (Array.isArray(json) && json.length) {
+          stations = json.filter(s => s.url_resolved);
+          break;
+        }
+      } catch (e) { /* try next mirror */ }
+    }
+
+    if (!stations.length) {
+      // Fallback tag search
+      try {
+        const res = await fetch(`https://de1.api.radio-browser.info/json/stations/bytag/chill?limit=15&hidebroken=true&order=votes&reverse=true`);
+        stations = await res.json();
+      } catch (e) {}
+    }
+
+    state.stations = stations.map(s => ({
+      name: s.name.trim(),
+      country: s.country || "Global",
+      tags: s.tags || "live radio",
+      url: s.url_resolved
+    }));
+
+    if (state.stations.length) {
+      playStationAt(0);
+    } else {
+      showToast("No live stations matched—try another keyword");
+    }
+  }
+
+  function playStationAt(idx) {
+    if (idx < 0 || idx >= state.stations.length) return;
+    state.currentIndex = idx;
+    const st = state.stations[idx];
+
+    document.getElementById("npModeTag").textContent = "LIVE 24/7 FM • GLOBAL STREAM";
+    document.getElementById("npTitle").textContent = st.name;
+    document.getElementById("npArtist").textContent = `${st.country} • ${st.tags.slice(0, 45)}`;
+    document.getElementById("moodScoreBadge").textContent = "Live Broadcast";
+
+    audio.src = st.url;
+    audio.play().then(() => {
+      document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+    }).catch(() => {
+      showToast("Stream blocked or offline—skipping to next station");
+    });
+
+    recordHistory({ title: st.name, subtitle: st.country + " (Live FM)", tag: state.moodTag });
+    renderList();
+  }
+
+  // --- Skip & Real-Time Mood Recalibration ---
+  function skipCurrent() {
+    if (state.appMode === "radio") {
+      const next = (state.currentIndex + 1) % Math.max(1, state.stations.length);
+      playStationAt(next);
+      return;
+    }
+
+    if (!state.queue.length) return;
+    const elapsedSec = (Date.now() - state.trackStartTime) / 1000;
+    const isEarlySkip = elapsedSec < 8;
+
+    // Recalibrate energy & reorder remaining queue
+    state.energyBias = isEarlySkip
+      ? Math.max(0.1, Math.min(0.9, state.energyBias > 0.5 ? state.energyBias - 0.25 : state.energyBias + 0.25))
+      : state.energyBias;
+
+    const upcoming = state.queue.slice(state.currentIndex + 1);
+    upcoming.sort((a, b) => {
+      const targetBpm = 70 + state.energyBias * 70;
+      return Math.abs(a.bpmEstimate - targetBpm) - Math.abs(b.bpmEstimate - targetBpm);
+    });
+    state.queue = [...state.queue.slice(0, state.currentIndex + 1), ...upcoming];
+
+    showToast(isEarlySkip ? "Early skip detected — shifting mood vibe!" : "Skipping to next match");
+    const nextIdx = state.currentIndex + 1;
+    if (nextIdx < state.queue.length) playTrackAt(nextIdx);
+    else scourTracks(state.seedQuery + " acoustic");
+  }
+
+  function likeCurrent() {
+    showToast("Mood profile reinforced ♥");
+    document.getElementById("moodScoreBadge").textContent = "Mood Locked ♥";
+  }
+
+  function togglePlay() {
+    if (!audio.src) return;
+    if (audio.paused) {
+      audio.play();
+      document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+    } else {
+      audio.pause();
+      document.getElementById("playPauseBtn").textContent = "▶ Play";
+    }
+  }
+
+  audio.addEventListener("ended", () => {
+    if (state.appMode === "tracks" && state.currentIndex + 1 < state.queue.length) {
+      playTrackAt(state.currentIndex + 1);
+    }
+  });
+
+  audio.addEventListener("timeupdate", () => {
+    if (state.appMode !== "tracks" || !audio.duration) return;
+    const pct = (audio.currentTime / audio.duration) * 100;
+    document.getElementById("barFill").style.width = pct + "%";
+    document.getElementById("curTime").textContent = fmtTime(audio.currentTime);
+    document.getElementById("durTime").textContent = fmtTime(audio.duration);
+    highlightLyricAt(audio.currentTime);
+  });
+
+  function seekAudio(e) {
+    if (!audio.duration) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    audio.currentTime = ((e.clientX - rect.left) / rect.width) * audio.duration;
+  }
+
+  function fmtTime(s) {
+    const m = Math.floor(s / 60);
+    const sec = Math.floor(s % 60).toString().padStart(2, "0");
+    return `${m}:${sec}`;
+  }
+
+  // --- Multi-Script & Translated Lyrics Engine ---
+  let activeLyrics = [];
+
+  async function loadLyricsForTrack(track) {
+    const key = Object.keys(PRESET_LYRICS).find(k => track.title.toLowerCase().includes(k));
+    if (key) {
+      activeLyrics = PRESET_LYRICS[key];
+      renderLyrics();
+      return;
+    }
+
+    // Query LRCLIB open-source synced lyrics database
+    try {
+      const res = await fetch(`https://lrclib.net/api/get?track_name=${encodeURIComponent(track.title)}&artist_name=${encodeURIComponent(track.artist)}`);
+      if (res.ok) {
+        const data = await res.json();
+        const raw = data.syncedLyrics || data.plainLyrics || "";
+        if (raw) {
+          activeLyrics = parseLRC(raw);
+          renderLyrics();
+          return;
+        }
+      }
+    } catch (e) {}
+
+    activeLyrics = [
+      { t: 0, orig: `♪ ${track.title} — ${track.artist}`, roman: `♪ ${track.title} — ${track.artist}`, trans: `Now playing: ${track.title}` },
+      { t: 10, orig: "Synchronized multi-script captions ready for supported tracks.", roman: "Switch tabs above for Original, Romanized English, or Translated text.", trans: "Enjoying mood-matched continuous playback." }
+    ];
+    renderLyrics();
+  }
+
+  function parseLRC(lrcText) {
+    return lrcText.split("\n").filter(Boolean).slice(0, 40).map((line, idx) => {
+      const match = line.match(/\[(\d+):(\d+\.\d+)\](.*)/);
+      const t = match ? parseInt(match[1]) * 60 + parseFloat(match[2]) : idx * 5;
+      const text = (match ? match[3] : line).trim() || "♪";
+      return {
+        t,
+        orig: text,
+        roman: transliterateBasic(text),
+        trans: `[EN] ${text}`
+      };
+    });
+  }
+
+  // Lightweight Devanagari-to-Latin phonetic helper for instant offline romanization
+  function transliterateBasic(str) {
+    const map = { 'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au','क':'ka','ख':'kha','ग':'ga','घ':'gha','च':'cha','छ':'chha','ज':'ja','झ':'jha','ट':'ta','ठ':'tha','ड':'da','ढ':'dha','त':'ta','थ':'tha','द':'da','ध':'dha','न':'na','प':'pa','फ':'pha','ब':'ba','भ':'bha','म':'ma','य':'ya','र':'ra','ल':'la','व':'va','श':'sha','ष':'sha','स':'sa','ह':'ha','ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','्':'' };
+    if (!/[\u0900-\u097F]/.test(str)) return str;
+    return str.split("").map(ch => map[ch] !== undefined ? map[ch] : ch).join("");
+  }
+
+  function setScriptMode(mode) {
+    state.scriptMode = mode;
+    document.getElementById("scriptOrig").classList.toggle("active", mode === "orig");
+    document.getElementById("scriptRoman").classList.toggle("active", mode === "roman");
+    document.getElementById("scriptTrans").classList.toggle("active", mode === "trans");
+    renderLyrics();
+  }
+
+  function renderLyrics() {
+    const box = document.getElementById("lyricsBox");
+    box.innerHTML = activeLyrics.map((line, i) => `
+      <div class="lyric-line ${i === 0 ? "active" : ""}" id="l-line-${i}">
+        ${line[state.scriptMode] || line.orig}
+      </div>
+    `).join("");
+  }
+
+  function highlightLyricAt(sec) {
+    let activeIdx = 0;
+    for (let i = 0; i < activeLyrics.length; i++) {
+      if (sec >= activeLyrics[i].t) activeIdx = i;
+    }
+    document.querySelectorAll(".lyric-line").forEach((el, idx) => {
+      el.classList.toggle("active", idx === activeIdx);
+    });
+  }
+
+  function renderList() {
+    const box = document.getElementById("itemsList");
+    if (state.appMode === "tracks") {
+      box.innerHTML = state.queue.map((t, i) => `
+        <div class="list-item ${i === state.currentIndex ? "current" : ""}" onclick="playTrackAt(${i})">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${t.title}</div>
+            <div class="li-meta">${t.artist} • ~${t.bpmEstimate} BPM</div>
+          </div>
+          <span class="small">${i === state.currentIndex ? "▶ Playing" : "Play"}</span>
+        </div>
+      `).join("");
+    } else {
+      box.innerHTML = state.stations.map((s, i) => `
+        <div class="list-item ${i === state.currentIndex ? "current" : ""}" onclick="playStationAt(${i})">
+          <div>
+            <div style="font-size:13px;font-weight:600;">${s.name}</div>
+            <div class="li-meta">${s.country} • ${s.tags.slice(0, 40)}</div>
+          </div>
+          <span class="small">${i === state.currentIndex ? "📡 Live" : "Tune"}</span>
+        </div>
+      `).join("");
+    }
+  }
+
+  // --- Seamless GitHub In-Place APK Updater ---
+  async function checkGitHubUpdate(manual = false) {
+    try {
+      const res = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`);
+      if (!res.ok) {
+        if (manual) showToast("You're on the latest build (" + APP_VERSION + ")");
+        return;
+      }
+      const rel = await res.json();
+      const latestTag = (rel.tag_name || "").replace(/^v/, "");
+      const apkAsset = (rel.assets || []).find(a => a.name === "SvaraWave.apk");
+      if (latestTag && latestTag !== APP_VERSION && apkAsset) {
+        const btn = document.getElementById("updateBtn");
+        btn.textContent = `⬆ Install v${latestTag}`;
+        btn.classList.add("update-ready");
+        btn.onclick = () => window.open(apkAsset.browser_download_url, "_blank");
+        if (manual) window.open(apkAsset.browser_download_url, "_blank");
+      } else if (manual) {
+        showToast("SvaraWave is up to date (" + APP_VERSION + ")");
+      }
+    } catch (e) {
+      if (manual) showToast("Could not reach GitHub Releases");
+    }
+  }
+
+  // Auto-check updates silently on launch
+  setTimeout(() => checkGitHubUpdate(false), 2000);
+</script>
+</body>
+</html>

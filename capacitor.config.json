@@ -1,0 +1,12 @@
+{
+  "appId": "com.nocode5.svarawave",
+  "appName": "SvaraWave",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "cleartext": true
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
