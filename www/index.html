@@ -280,7 +280,17 @@
     <section class="glass" id="pinnedBarWrap" style="padding:10px 12px;">
       <div class="row-between" style="margin-bottom:4px;">
         <strong style="font-size:13px;">📌 Pinned Channels</strong>
-        <span class="small" id="pinnedCountLabel">0 saved</span>
+        <div style="display:flex; gap:6px; align-items:center;">
+          <button class="badge-btn" style="padding:2px 8px; font-size:11px;" onclick="const b=document.getElementById('customStreamBox'); b.style.display=b.style.display==='none'?'flex':'none';">+ Add URL</button>
+          <span class="small" id="pinnedCountLabel">0 saved</span>
+        </div>
+      </div>
+      <div id="customStreamBox" style="display:none; flex-direction:column; gap:6px; margin:8px 0; padding:8px; border-radius:8px; border:1px dashed rgba(45,212,191,0.4);">
+        <input type="text" id="customStationName" placeholder="Station Name (e.g., AIR Malayalam)" />
+        <div class="search-row">
+          <input type="url" id="customStationUrl" placeholder="Stream URL (.mp3, .aac, .m3u8)..." />
+          <button class="primary-btn" onclick="addCustomPinnedStation()">Pin</button>
+        </div>
       </div>
       <div id="pinnedChipsList" class="pinned-grid"></div>
       <div id="emptyPinsHint" class="small" style="display:none; padding:14px 4px; text-align:center;">
@@ -534,14 +544,20 @@
       } catch (e) {}
     }
 
-    // 2. Full-phrase Radio Browser search (fixes single-word 'all' truncation)
+    // 2. Full-phrase Radio Browser search by BOTH station name and language/tag
     const encodedFull = encodeURIComponent(cleanQ);
+    const encodedLang = encodeURIComponent(lowQ);
     for (const host of ["de1.api.radio-browser.info", "at1.api.radio-browser.info", "nl1.api.radio-browser.info"]) {
       try {
-        const r = await fetch(`https://${host}/json/stations/search?name=${encodedFull}&limit=20&hidebroken=true&order=clickcount&reverse=true`);
-        const j = await r.json();
-        if (Array.isArray(j) && j.length) {
-          const rb = j.filter(s => s.url_resolved && s.lastcheckok === 1).map(s => ({
+        const [rName, rLang] = await Promise.all([
+          fetch(`https://${host}/json/stations/search?name=${encodedFull}&limit=20&hidebroken=true&order=clickcount&reverse=true`),
+          fetch(`https://${host}/json/stations/bylanguage/${encodedLang}?limit=20&hidebroken=true&order=clickcount&reverse=true`)
+        ]);
+        const jName = rName.ok ? await rName.json() : [];
+        const jLang = rLang.ok ? await rLang.json() : [];
+        const combined = [...(Array.isArray(jName) ? jName : []), ...(Array.isArray(jLang) ? jLang : [])];
+        if (combined.length) {
+          const rb = combined.filter(s => s.url_resolved && s.lastcheckok === 1).map(s => ({
             name: s.name.trim(),
             country: s.country || "Global",
             tags: s.tags || "live",
@@ -677,18 +693,10 @@
         localStorage.setItem("radoi_pinned_stations", JSON.stringify(DEFAULT_STARTER_PINS));
         return [...DEFAULT_STARTER_PINS];
       }
-      let list = JSON.parse(raw || "[]");
-      // Remove any Malayalam presets if present
-      const filtered = list.filter(s => {
-        const hay = `${s.name || ""} ${s.tags || ""}`.toLowerCase();
-        return !hay.includes("malayalam") && !/[ഀ-ൿ]/.test(s.name || "");
-      });
-      if (filtered.length !== list.length) {
-        localStorage.setItem("radoi_pinned_stations", JSON.stringify(filtered));
-      }
-      return filtered;
+      return JSON.parse(raw || "[]");
     } catch (e) { return []; }
   }
+
   function savePinnedStations(list) {
     localStorage.setItem("radoi_pinned_stations", JSON.stringify(list));
     renderPinnedBar();
@@ -986,5 +994,22 @@
     if (localStorage.getItem("radoi_autoplay_pin") === "1") {
       setTimeout(() => playPinnedStation(0), 400);
     }
+  }
+
+  function addCustomPinnedStation() {
+    const nameEl = document.getElementById("customStationName");
+    const urlEl = document.getElementById("customStationUrl");
+    const name = (nameEl ? nameEl.value : "").trim();
+    const url = (urlEl ? urlEl.value : "").trim();
+    if (!name || !url.startsWith("http")) {
+      return showToast("Enter a valid station name and http/https stream URL");
+    }
+    const list = getPinnedStations();
+    list.unshift({ name, country: "Custom Stream", tags: "custom", url });
+    savePinnedStations(list);
+    if (nameEl) nameEl.value = "";
+    if (urlEl) urlEl.value = "";
+    document.getElementById("customStreamBox").style.display = "none";
+    showToast("📌 Added & pinned " + name);
   }
 </script>
