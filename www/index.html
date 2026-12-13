@@ -133,7 +133,7 @@
   <header class="glass">
     <div class="brand">
       <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.7</span></div>
+      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.8</span></div>
     </div>
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
@@ -163,6 +163,13 @@
     <button id="tabRadioMode" class="mode-btn" onclick="switchAppMode('radio')">🌍 Live World Radio (24/7)</button>
   </div>
   <section class="glass">
+    <div id="pinnedBarWrap" style="display:none; margin-bottom:10px;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="small" style="font-weight:600; color:#2dd4bf;">📌 Pinned Channels</span>
+        <span class="small" id="pinnedCountLabel">0 saved</span>
+      </div>
+      <div class="chips" id="pinnedChipsList" style="flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px;"></div>
+    </div>
     <div class="search-row"><input type="text" id="seedInput" placeholder="Type a song, artist, or mood..." onkeydown="if(event.key==='Enter') handleSeedSubmit()" /><button class="primary-btn" onclick="handleSeedSubmit()">Tune</button></div>
     <div class="chips">
       <span class="chip" onclick="quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal (Full)</span>
@@ -178,7 +185,7 @@
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood Lock: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">FULL TRACK</span></div>
     </div>
     <div class="progress-wrap" id="progressSection"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
-    <div class="controls"><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Skip & Recalibrate</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Lock Vibe</button></div>
+    <div class="controls"><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Skip & Recalibrate</button><button class="ctrl-btn" id="pinStationBtn" style="display:none;" onclick="togglePinCurrentStation()">📌 Pin</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Lock Vibe</button></div>
   </section>
   <section class="glass" id="lyricsCard">
     <div class="row-between" style="margin-bottom:8px;"><strong style="font-size:14px;">Live Multi-Script Captions</strong><div class="lyrics-tabs"><button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button><button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button><button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button></div></div>
@@ -189,7 +196,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.7", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.8", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -213,7 +220,7 @@
   function recordHistory(item) { if(state.storageMode==="incognito") return; state.history.unshift({...item,savedAt:new Date().toLocaleTimeString()}); state.history=state.history.slice(0,50); localStorage.setItem("svarawave_vault",JSON.stringify(state.history)); renderVault(); }
   function loadVault() { try { state.history=JSON.parse(localStorage.getItem("svarawave_vault")||"[]"); const e=localStorage.getItem("svarawave_email")||""; if(e){state.linkedEmail=e;document.getElementById("syncEmailInput").value=e;} } catch(e){state.history=[];} renderVault(); }
   function renderVault() { document.getElementById("savedCount").textContent=state.history.length; document.getElementById("savedHistoryList").innerHTML=state.history.map(h=>`<div class="list-item" onclick="quickSeed('${h.title.replace(/'/g,"")}','${h.tag||"soulful"}')"><div><div style="font-size:13px;font-weight:600;">${h.title}</div><div class="li-meta">${h.subtitle} • ${h.savedAt}</div></div><span class="small">Replay</span></div>`).join(""); }
-  function exportVault() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({email:state.linkedEmail,tracks:state.history},null,2)],{type:"application/json"})); a.download="RADoi-Vault-Backup.json"; a.click(); }
+  function exportVault() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({email:state.linkedEmail,tracks:state.history,pinnedStations:getPinnedStations()},null,2)],{type:"application/json"})); a.download="RADoi-Vault-Backup.json"; a.click(); }
   function clearVault() { state.history=[]; localStorage.removeItem("svarawave_vault"); renderVault(); showToast("Vault cleared"); }
   function wipeSession() { audio.pause(); audio.src=""; state.queue=[]; state.stations=[]; state.currentIndex=-1; document.getElementById("npTitle").textContent="Session wiped clean"; document.getElementById("sourceBadge").style.display="none"; document.getElementById("itemsList").innerHTML=""; showToast("RAM wiped"); }
 
@@ -269,7 +276,7 @@
     document.getElementById("npTitle").textContent=t.title; document.getElementById("npArtist").textContent=`${t.artist} • ${t.album}`;
     const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent=t.sourceLabel; sb.className=t.isFull?"source-pill":"source-pill preview";
     audio.src=t.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{document.getElementById("playPauseBtn").textContent="▶ Tap to Play";});
-    recordHistory({title:t.title,subtitle:t.artist,tag:t.tag}); loadLyricsForTrack(t); renderList();
+    updatePinButtonState(); recordHistory({title:t.title,subtitle:t.artist,tag:t.tag}); loadLyricsForTrack(t); renderList();
   }
   async function fetchRadioStations(q) {
     showToast("Tuning global stations...");
@@ -287,7 +294,7 @@
     document.getElementById("npModeTag").textContent="LIVE 24/7 FM"; document.getElementById("npTitle").textContent=s.name; document.getElementById("npArtist").textContent=`${s.country} • ${s.tags.slice(0,40)}`;
     const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent="24/7 LIVE FM"; sb.className="source-pill";
     audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>showToast("Stream offline—skipping"));
-    recordHistory({title:s.name,subtitle:s.country+" (Live FM)",tag:state.moodTag}); renderList();
+    updatePinButtonState(); recordHistory({title:s.name,subtitle:s.country+" (Live FM)",tag:state.moodTag}); renderList();
   }
   function skipCurrent() {
     if(state.appMode==="radio") return playStationAt((state.currentIndex+1)%Math.max(1,state.stations.length));
@@ -350,6 +357,88 @@
   }
   audio.addEventListener("play", () => { updateMediaSession(document.getElementById("npTitle").textContent, document.getElementById("npArtist").textContent, "RADoi"); });
   audio.addEventListener("pause", () => { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused"; });
+
+  // --- Pinned Radio Stations ---
+  let currentActiveStation = null;
+  function getPinnedStations() {
+    try { return JSON.parse(localStorage.getItem("radoi_pinned_stations") || "[]"); }
+    catch (e) { return []; }
+  }
+  function savePinnedStations(list) {
+    localStorage.setItem("radoi_pinned_stations", JSON.stringify(list));
+    renderPinnedBar();
+    updatePinButtonState();
+  }
+  function isStationPinned(url) {
+    return getPinnedStations().some(s => s.url === url);
+  }
+  function updatePinButtonState() {
+    const btn = document.getElementById("pinStationBtn");
+    if (!btn) return;
+    if (state.appMode === "radio" && state.currentIndex >= 0 && state.stations[state.currentIndex]) {
+      currentActiveStation = state.stations[state.currentIndex];
+    } else if (state.appMode === "tracks") {
+      currentActiveStation = null;
+    }
+    if (!currentActiveStation) {
+      btn.style.display = "none";
+      return;
+    }
+    btn.style.display = "inline-flex";
+    const pinned = isStationPinned(currentActiveStation.url);
+    btn.textContent = pinned ? "📌 Pinned" : "📌 Pin";
+    btn.style.borderColor = pinned ? "#2dd4bf" : "";
+    btn.style.color = pinned ? "#2dd4bf" : "";
+  }
+  function togglePinCurrentStation() {
+    if (!currentActiveStation) return showToast("Play a live radio station first");
+    const list = getPinnedStations();
+    const idx = list.findIndex(s => s.url === currentActiveStation.url);
+    if (idx >= 0) {
+      list.splice(idx, 1);
+      savePinnedStations(list);
+      showToast("Unpinned " + currentActiveStation.name);
+    } else {
+      list.unshift({
+        name: currentActiveStation.name,
+        country: currentActiveStation.country || "Global",
+        tags: currentActiveStation.tags || "live",
+        url: currentActiveStation.url
+      });
+      savePinnedStations(list);
+      showToast("📌 Pinned " + currentActiveStation.name);
+    }
+  }
+  function playPinnedStation(idx) {
+    const list = getPinnedStations();
+    const s = list[idx];
+    if (!s) return;
+    state.appMode = "radio";
+    document.getElementById("tabTrackMode").classList.remove("active");
+    document.getElementById("tabRadioMode").classList.add("active");
+    document.getElementById("lyricsCard").style.display = "none";
+    document.getElementById("progressSection").style.display = "none";
+    document.getElementById("listHeading").textContent = "Pinned & Live Radio";
+    state.stations = list;
+    playStationAt(idx);
+  }
+  function renderPinnedBar() {
+    const list = getPinnedStations();
+    const wrap = document.getElementById("pinnedBarWrap");
+    const container = document.getElementById("pinnedChipsList");
+    const countLabel = document.getElementById("pinnedCountLabel");
+    if (!wrap || !container) return;
+    if (!list.length) {
+      wrap.style.display = "none";
+      return;
+    }
+    wrap.style.display = "block";
+    countLabel.textContent = list.length + (list.length === 1 ? " channel" : " channels");
+    container.innerHTML = list.map((s, i) =>
+      `<span class="chip" style="white-space:nowrap; border-color:rgba(45,212,191,0.45);" onclick="playPinnedStation(${i})">📌 ${s.name.replace(/</g, "&lt;")}</span>`
+    ).join("");
+  }
+  renderPinnedBar();
 </script>
 </body>
 </html>
