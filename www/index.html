@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>SurrTaal — Privacy-First Dual-Mode Mood Radio</title>
+  <title>RADio — Privacy-First Dual-Mode Mood Radio</title>
   <style>
     :root {
       --bg: #041316;
@@ -132,8 +132,8 @@
 <div class="app">
   <header class="glass">
     <div class="brand">
-      <div class="logo">ST</div>
-      <div><h1 id="appTitleHeading">SurrTaal</h1><span id="versionLabel">v1.0.6 • Background Playback Enabled</span></div>
+      <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
+      <div><h1 id="appTitleHeading">RADio</h1><span id="versionLabel">Radio Over Internet • v1.0.7</span></div>
     </div>
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
@@ -189,7 +189,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.6", GITHUB_REPO = "hiteshharidevan-NoCode5/SurrTaal";
+  const APP_VERSION = "1.0.7", GITHUB_REPO = "hiteshharidevan-NoCode5/RADio";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -213,7 +213,7 @@
   function recordHistory(item) { if(state.storageMode==="incognito") return; state.history.unshift({...item,savedAt:new Date().toLocaleTimeString()}); state.history=state.history.slice(0,50); localStorage.setItem("svarawave_vault",JSON.stringify(state.history)); renderVault(); }
   function loadVault() { try { state.history=JSON.parse(localStorage.getItem("svarawave_vault")||"[]"); const e=localStorage.getItem("svarawave_email")||""; if(e){state.linkedEmail=e;document.getElementById("syncEmailInput").value=e;} } catch(e){state.history=[];} renderVault(); }
   function renderVault() { document.getElementById("savedCount").textContent=state.history.length; document.getElementById("savedHistoryList").innerHTML=state.history.map(h=>`<div class="list-item" onclick="quickSeed('${h.title.replace(/'/g,"")}','${h.tag||"soulful"}')"><div><div style="font-size:13px;font-weight:600;">${h.title}</div><div class="li-meta">${h.subtitle} • ${h.savedAt}</div></div><span class="small">Replay</span></div>`).join(""); }
-  function exportVault() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({email:state.linkedEmail,tracks:state.history},null,2)],{type:"application/json"})); a.download="SurrTaal-Vault-Backup.json"; a.click(); }
+  function exportVault() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({email:state.linkedEmail,tracks:state.history},null,2)],{type:"application/json"})); a.download="RADio-Vault-Backup.json"; a.click(); }
   function clearVault() { state.history=[]; localStorage.removeItem("svarawave_vault"); renderVault(); showToast("Vault cleared"); }
   function wipeSession() { audio.pause(); audio.src=""; state.queue=[]; state.stations=[]; state.currentIndex=-1; document.getElementById("npTitle").textContent="Session wiped clean"; document.getElementById("sourceBadge").style.display="none"; document.getElementById("itemsList").innerHTML=""; showToast("RAM wiped"); }
 
@@ -231,9 +231,9 @@
 
   async function searchAudius(q) {
     try {
-      const r=await fetch(`${state.audiusHost}/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=SurrTaal`);
+      const r=await fetch(`${state.audiusHost}/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=RADio`);
       const j=await r.json();
-      return (j.data||[]).filter(t=>t.id&&t.is_streamable!==false).slice(0,10).map((t,i)=>({ title:t.title, artist:t.user?.name||"Independent Artist", album:t.mood||t.genre||"Audius Full Stream", url:`${state.audiusHost}/v1/tracks/${t.id}/stream?app_name=SurrTaal`, sourceLabel:"AUDIUS FULL", isFull:true, bpmEstimate:80+((i*15)%60), tag:state.moodTag }));
+      return (j.data||[]).filter(t=>t.id&&t.is_streamable!==false).slice(0,10).map((t,i)=>({ title:t.title, artist:t.user?.name||"Independent Artist", album:t.mood||t.genre||"Audius Full Stream", url:`${state.audiusHost}/v1/tracks/${t.id}/stream?app_name=RADio`, sourceLabel:"AUDIUS FULL", isFull:true, bpmEstimate:80+((i*15)%60), tag:state.moodTag }));
     } catch(e){ return []; }
   }
   async function searchInternetArchive(q) {
@@ -334,7 +334,7 @@
   async function checkGitHubUpdate(manual=false) {
     try {
       const r=await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`); if(!r.ok) return manual&&showToast("Up to date ("+APP_VERSION+")");
-      const rel=await r.json(), tag=(rel.tag_name||"").replace(/^v/,""), apk=(rel.assets||[]).find(a=>a.name==="SurrTaal.apk");
+      const rel=await r.json(), tag=(rel.tag_name||"").replace(/^v/,""), apk=(rel.assets||[]).find(a=>a.name==="RADio.apk");
       if(tag&&tag!==APP_VERSION&&apk){ const b=document.getElementById("updateBtn"); b.textContent=`⬆ Install v${tag}`; b.classList.add("update-ready"); b.onclick=()=>window.open(apk.browser_download_url,"_blank"); if(manual) window.open(apk.browser_download_url,"_blank"); }
       else if(manual) showToast("Up to date ("+APP_VERSION+")");
     } catch(e){ if(manual) showToast("GitHub check failed"); }
@@ -342,13 +342,13 @@
   setTimeout(()=>checkGitHubUpdate(false),2000);
   function updateMediaSession(title, artist, album) {
     if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: title || "SurrTaal", artist: artist || "Mood Radio", album: album || "SurrTaal" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: title || "RADio", artist: artist || "Mood Radio", album: album || "RADio" });
     navigator.mediaSession.playbackState = "playing";
     navigator.mediaSession.setActionHandler("play", () => { audio.play(); navigator.mediaSession.playbackState = "playing"; document.getElementById("playPauseBtn").textContent = "⏸ Pause"; });
     navigator.mediaSession.setActionHandler("pause", () => { audio.pause(); navigator.mediaSession.playbackState = "paused"; document.getElementById("playPauseBtn").textContent = "▶ Play"; });
     navigator.mediaSession.setActionHandler("nexttrack", () => skipCurrent());
   }
-  audio.addEventListener("play", () => { updateMediaSession(document.getElementById("npTitle").textContent, document.getElementById("npArtist").textContent, "SurrTaal"); });
+  audio.addEventListener("play", () => { updateMediaSession(document.getElementById("npTitle").textContent, document.getElementById("npArtist").textContent, "RADio"); });
   audio.addEventListener("pause", () => { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused"; });
 </script>
 </body>
