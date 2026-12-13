@@ -1,6 +1,6 @@
 {
   "name": "svarawave",
-  "version": "1.0.4",
+  "version": "1.0.5",
   "description": "Privacy-first dual-mode mood radio & multi-script lyrics player",
   "scripts": {
     "build": "echo 'Static web bundle ready'"
@@ -8,7 +8,6 @@
   "dependencies": {
     "@capacitor/android": "^6.2.0",
     "@capacitor/cli": "^6.2.0",
-    "@capacitor/core": "^6.2.0",
-    "@jofr/capacitor-media-session": "^6.0.0"
+    "@capacitor/core": "^6.2.0"
   }
 }
