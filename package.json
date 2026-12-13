@@ -1,7 +1,7 @@
 {
-  "name": "surrtaal",
+  "name": "radoi",
   "version": "1.0.5",
-  "description": "SurrTaal — Privacy-first dual-mode mood radio & multi-script lyrics player",
+  "description": "RADio — Radio Over Internet • Privacy-first mood & world radio player",
   "scripts": {
     "build": "echo 'Static web bundle ready'"
   },

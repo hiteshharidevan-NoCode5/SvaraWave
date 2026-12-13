@@ -1,4 +1,4 @@
-name: Build SurrTaal APK & ZIP
+name: Build RADoi APK & ZIP
 
 on:
   push:
@@ -82,7 +82,7 @@ jobs:
           import android.os.PowerManager;
 
           public class MediaKeepAliveService extends Service {
-              private static final String CHANNEL_ID = "surrtaal_playback";
+              private static final String CHANNEL_ID = "radoi_playback";
               private PowerManager.WakeLock wakeLock;
 
               @Override
@@ -90,7 +90,7 @@ jobs:
                   super.onCreate();
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                   if (pm != null) {
-                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SurrTaal::MediaWakeLock");
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RADio::MediaWakeLock");
                       wakeLock.acquire();
                   }
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -103,7 +103,7 @@ jobs:
                   Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                       ? new Notification.Builder(this, CHANNEL_ID)
                       : new Notification.Builder(this);
-                  Notification notif = nb.setContentTitle("SurrTaal")
+                  Notification notif = nb.setContentTitle("RADio • Radio Over Internet")
                       .setContentText("Background audio active")
                       .setSmallIcon(android.R.drawable.ic_media_play)
                       .setContentIntent(pi)
@@ -169,20 +169,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
-      - name: Package SurrTaal.apk and SurrTaal.zip
+      - name: Package RADoi.apk and RADoi.zip
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/SurrTaal.apk
-          zip -j dist/SurrTaal.zip dist/SurrTaal.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/RADoi.apk
+          zip -j dist/RADoi.zip dist/RADoi.apk
 
-      - name: Publish GitHub Release (SurrTaal.apk & SurrTaal.zip)
+      - name: Publish GitHub Release (RADoi.apk & RADoi.zip)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: SurrTaal v1.0.${{ github.run_number }}
-          body: "Rebranded to SurrTaal with Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Installs over existing app without uninstalling."
+          name: RADio v1.0.${{ github.run_number }}
+          body: "Rebranded to RADio (Radio Over Internet) with Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Artifacts: RADoi.apk & RADoi.zip."
           files: |
-            dist/SurrTaal.apk
-            dist/SurrTaal.zip
+            dist/RADoi.apk
+            dist/RADoi.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
