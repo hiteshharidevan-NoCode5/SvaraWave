@@ -62,9 +62,11 @@ jobs:
           }
           GRADLE
 
-      - name: Allow ClearText HTTP Radio Streams in AndroidManifest
+      - name: Enable Background Media Playback & ClearText Streams in AndroidManifest
         run: |
-          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' android/app/src/main/AndroidManifest.xml
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' "$MANIFEST"
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />|g' "$MANIFEST"
 
       - name: Build Signed Release APK
         run: |
@@ -76,14 +78,14 @@ jobs:
         run: |
           mkdir -p dist
           cp android/app/build/outputs/apk/release/app-release.apk dist/SvaraWave.apk
-          zip -j dist/SvaraWave.zip dist/SvaraWave.apk README.md || zip -j dist/SvaraWave.zip dist/SvaraWave.apk
+          zip -j dist/SvaraWave.zip dist/SvaraWave.apk
 
       - name: Publish GitHub Release (SvaraWave.apk & SvaraWave.zip)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
           name: SvaraWave v1.0.${{ github.run_number }}
-          body: "Automated signed build for in-place updates (no uninstall required). Includes SvaraWave.apk and SvaraWave.zip."
+          body: "Background media playback service + MediaSession lock-screen controls (v1.0.4). Installs over existing app without uninstalling."
           files: |
             dist/SvaraWave.apk
             dist/SvaraWave.zip
