@@ -1,7 +1,7 @@
 {
-  "name": "svarawave",
+  "name": "surrtaal",
   "version": "1.0.5",
-  "description": "Privacy-first dual-mode mood radio & multi-script lyrics player",
+  "description": "SurrTaal — Privacy-first dual-mode mood radio & multi-script lyrics player",
   "scripts": {
     "build": "echo 'Static web bundle ready'"
   },

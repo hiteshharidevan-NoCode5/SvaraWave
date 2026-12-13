@@ -1,4 +1,4 @@
-name: Build SvaraWave APK & ZIP
+name: Build SurrTaal APK & ZIP
 
 on:
   push:
@@ -82,7 +82,7 @@ jobs:
           import android.os.PowerManager;
 
           public class MediaKeepAliveService extends Service {
-              private static final String CHANNEL_ID = "svarawave_playback";
+              private static final String CHANNEL_ID = "surrtaal_playback";
               private PowerManager.WakeLock wakeLock;
 
               @Override
@@ -90,7 +90,7 @@ jobs:
                   super.onCreate();
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                   if (pm != null) {
-                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SvaraWave::MediaWakeLock");
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SurrTaal::MediaWakeLock");
                       wakeLock.acquire();
                   }
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -103,7 +103,7 @@ jobs:
                   Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                       ? new Notification.Builder(this, CHANNEL_ID)
                       : new Notification.Builder(this);
-                  Notification notif = nb.setContentTitle("SvaraWave")
+                  Notification notif = nb.setContentTitle("SurrTaal")
                       .setContentText("Background audio active")
                       .setSmallIcon(android.R.drawable.ic_media_play)
                       .setContentIntent(pi)
@@ -169,20 +169,20 @@ jobs:
           chmod +x gradlew
           ./gradlew assembleRelease
 
-      - name: Package SvaraWave.apk and SvaraWave.zip
+      - name: Package SurrTaal.apk and SurrTaal.zip
         run: |
           mkdir -p dist
-          cp android/app/build/outputs/apk/release/app-release.apk dist/SvaraWave.apk
-          zip -j dist/SvaraWave.zip dist/SvaraWave.apk
+          cp android/app/build/outputs/apk/release/app-release.apk dist/SurrTaal.apk
+          zip -j dist/SurrTaal.zip dist/SurrTaal.apk
 
-      - name: Publish GitHub Release (SvaraWave.apk & SvaraWave.zip)
+      - name: Publish GitHub Release (SurrTaal.apk & SurrTaal.zip)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: SvaraWave v1.0.${{ github.run_number }}
-          body: "Native Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Installs over existing app without uninstalling."
+          name: SurrTaal v1.0.${{ github.run_number }}
+          body: "Rebranded to SurrTaal with Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Installs over existing app without uninstalling."
           files: |
-            dist/SvaraWave.apk
-            dist/SvaraWave.zip
+            dist/SurrTaal.apk
+            dist/SurrTaal.zip
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
