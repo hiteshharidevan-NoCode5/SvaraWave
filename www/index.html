@@ -662,9 +662,32 @@
 
   // --- Pinned Radio Stations ---
   let currentActiveStation = null;
+  const DEFAULT_STARTER_PINS = [
+    { name: "BBC World Service", country: "United Kingdom", tags: "news, world", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service" },
+    { name: "NPR News", country: "United States", tags: "news, public radio", url: "https://npr-ice.streamguys1.com/live.mp3" },
+    { name: "Jazz24", country: "United States", tags: "jazz, instrumental", url: "https://live.wostreaming.net/direct/ppm-jazz24aac-ibc1" },
+    { name: "Classic FM", country: "United Kingdom", tags: "classical", url: "https://media-ice.musicradio.com/ClassicFMMP3" }
+  ];
+  let replacingPinIndex = null;
+
   function getPinnedStations() {
-    try { return JSON.parse(localStorage.getItem("radoi_pinned_stations") || "[]"); }
-    catch (e) { return []; }
+    try {
+      const raw = localStorage.getItem("radoi_pinned_stations");
+      if (raw === null) {
+        localStorage.setItem("radoi_pinned_stations", JSON.stringify(DEFAULT_STARTER_PINS));
+        return [...DEFAULT_STARTER_PINS];
+      }
+      let list = JSON.parse(raw || "[]");
+      // Remove any Malayalam presets if present
+      const filtered = list.filter(s => {
+        const hay = `${s.name || ""} ${s.tags || ""}`.toLowerCase();
+        return !hay.includes("malayalam") && !/[ഀ-ൿ]/.test(s.name || "");
+      });
+      if (filtered.length !== list.length) {
+        localStorage.setItem("radoi_pinned_stations", JSON.stringify(filtered));
+      }
+      return filtered;
+    } catch (e) { return []; }
   }
   function savePinnedStations(list) {
     localStorage.setItem("radoi_pinned_stations", JSON.stringify(list));
@@ -699,7 +722,7 @@
     if (idx >= 0) {
       list.splice(idx, 1);
       savePinnedStations(list);
-      showToast("Unpinned " + currentActiveStation.name);
+      showToast("Removed " + currentActiveStation.name);
     } else {
       list.unshift({
         name: currentActiveStation.name,
@@ -711,16 +734,40 @@
       showToast("📌 Pinned " + currentActiveStation.name);
     }
   }
+  function startReplacePinnedSlot(idx, ev) {
+    if (ev) ev.stopPropagation();
+    const list = getPinnedStations();
+    const target = list[idx];
+    if (!target) return;
+    // If another live station is currently playing, offer direct replacement immediately
+    if (currentActiveStation && currentActiveStation.url !== target.url) {
+      list[idx] = {
+        name: currentActiveStation.name,
+        country: currentActiveStation.country || "Global",
+        tags: currentActiveStation.tags || "live",
+        url: currentActiveStation.url
+      };
+      savePinnedStations(list);
+      showToast(`Replaced "${target.name}" with "${currentActiveStation.name}"`);
+      return;
+    }
+    // Otherwise open search focused so the next tuned station replaces this slot
+    replacingPinIndex = idx;
+    const inp = document.getElementById("seedInput");
+    if (inp) {
+      inp.value = "";
+      inp.placeholder = `Search channel to replace "${target.name}"...`;
+      inp.focus();
+    }
+    showToast(`Search & tune a station to replace "${target.name}"`);
+  }
   function playPinnedStation(idx) {
     const list = getPinnedStations();
     const s = list[idx];
     if (!s) return;
     state.appMode = "radio";
-    document.getElementById("tabTrackMode").classList.remove("active");
-    document.getElementById("tabRadioMode").classList.add("active");
     document.getElementById("lyricsCard").style.display = "none";
     document.getElementById("progressSection").style.display = "none";
-    document.getElementById("listHeading").textContent = "Pinned & Live Radio";
     state.stations = list;
     playStationAt(idx);
   }
@@ -739,7 +786,7 @@
     const list = getPinnedStations();
     const removed = list.splice(idx, 1)[0];
     savePinnedStations(list);
-    if (removed) showToast("Unpinned " + removed.name);
+    if (removed) showToast("Removed " + removed.name);
   }
   function renderPinnedBar() {
     const list = getPinnedStations();
@@ -757,15 +804,17 @@
     }
     if (emptyHint) emptyHint.style.display = "none";
     container.innerHTML = list.map((s, i) => {
-      const leftBtn = i > 0 ? `<span style="padding:2px 5px;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : `<span style="opacity:0.25;padding:2px 5px;">◀</span>`;
-      const rightBtn = i < list.length - 1 ? `<span style="padding:2px 5px;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : `<span style="opacity:0.25;padding:2px 5px;">▶</span>`;
-      const delBtn = `<span style="padding:2px 5px;" onclick="removePinnedStation(${i}, event)">✕</span>`;
+      const leftBtn = i > 0 ? `<span title="Move Left" style="padding:2px 4px;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : `<span style="opacity:0.25;padding:2px 4px;">◀</span>`;
+      const rightBtn = i < list.length - 1 ? `<span title="Move Right" style="padding:2px 4px;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : `<span style="opacity:0.25;padding:2px 4px;">▶</span>`;
+      const repBtn = `<span title="Replace Preset" style="padding:2px 5px; font-weight:700;" onclick="startReplacePinnedSlot(${i}, event)">⇄</span>`;
+      const delBtn = `<span title="Remove Preset" style="padding:2px 5px; font-weight:700;" onclick="removePinnedStation(${i}, event)">✕</span>`;
       return `<div class="pin-tile" onclick="playPinnedStation(${i})">
         <div class="pin-tile-title">📌 ${s.name.replace(/</g, "&lt;")}</div>
-        <div class="pin-tile-actions"><div>${leftBtn}${rightBtn}</div>${delBtn}</div>
+        <div class="pin-tile-actions"><div>${leftBtn}${rightBtn}</div><div>${repBtn}${delBtn}</div></div>
       </div>`;
     }).join("");
   }
+
 
 
   // --- Theme Switcher (Teal Dark / Light / Wireframe Monochrome) ---
@@ -908,6 +957,18 @@
   const _origPlayStationAt = playStationAt;
   playStationAt = function(idx) {
     _origPlayStationAt(idx);
+    if (replacingPinIndex !== null && state.stations[idx]) {
+      const list = getPinnedStations();
+      const s = state.stations[idx];
+      if (replacingPinIndex >= 0 && replacingPinIndex < list.length) {
+        list[replacingPinIndex] = { name: s.name, country: s.country || "Global", tags: s.tags || "live", url: s.url };
+        savePinnedStations(list);
+        showToast("⇄ Replaced preset with " + s.name);
+      }
+      replacingPinIndex = null;
+      const inp = document.getElementById("seedInput");
+      if (inp) inp.placeholder = "Search BBC, Vividh Bharati, Akashvani...";
+    }
     navigateToPage("player");
   };
   const _origPlayTrackAt = playTrackAt;
