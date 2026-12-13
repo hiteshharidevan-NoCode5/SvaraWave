@@ -275,7 +275,7 @@
     document.getElementById("npModeTag").textContent = state.storageMode==="incognito"?"OPEN STREAM • INCOGNITO":"OPEN STREAM • PRO VAULT";
     document.getElementById("npTitle").textContent=t.title; document.getElementById("npArtist").textContent=`${t.artist} • ${t.album}`;
     const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent=t.sourceLabel; sb.className=t.isFull?"source-pill":"source-pill preview";
-    audio.src=t.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{document.getElementById("playPauseBtn").textContent="▶ Tap to Play";});
+    if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative(); audio.src=t.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{document.getElementById("playPauseBtn").textContent="▶ Tap to Play";});
     updatePinButtonState(); recordHistory({title:t.title,subtitle:t.artist,tag:t.tag}); loadLyricsForTrack(t); renderList();
   }
   async function fetchRadioStations(q) {
@@ -293,7 +293,16 @@
     if(idx<0||idx>=state.stations.length) return; state.currentIndex=idx; const s=state.stations[idx];
     document.getElementById("npModeTag").textContent="LIVE 24/7 FM"; document.getElementById("npTitle").textContent=s.name; document.getElementById("npArtist").textContent=`${s.country} • ${s.tags.slice(0,40)}`;
     const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent="24/7 LIVE FM"; sb.className="source-pill";
-    audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>showToast("Stream offline—skipping"));
+    const isHls = (s.url || "").toLowerCase().includes(".m3u8");
+    if (isHls && window.RADoiNativeAudio) {
+      audio.pause(); audio.src = "";
+      window.RADoiNativeAudio.playUrl(s.url);
+      document.getElementById("playPauseBtn").textContent = "⏸ Pause";
+      updateMediaSession(s.name, s.country + " (HLS Live)", "RADoi");
+    } else {
+      if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative();
+      audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>showToast("Stream offline—skipping"));
+    }
     updatePinButtonState(); recordHistory({title:s.name,subtitle:s.country+" (Live FM)",tag:state.moodTag}); renderList();
   }
   function skipCurrent() {
@@ -305,7 +314,16 @@
     if(state.currentIndex+1<state.queue.length) playTrackAt(state.currentIndex+1); else scourLegalFullTracks(state.seedQuery+" acoustic");
   }
   function likeCurrent() { showToast("Mood reinforced ♥"); document.getElementById("moodScoreBadge").textContent="Mood Locked ♥"; }
-  function togglePlay() { if(!audio.src) return; if(audio.paused){audio.play();document.getElementById("playPauseBtn").textContent="⏸ Pause";}else{audio.pause();document.getElementById("playPauseBtn").textContent="▶ Play";} }
+  function togglePlay() {
+    if (currentActiveStation && (currentActiveStation.url || "").toLowerCase().includes(".m3u8") && window.RADoiNativeAudio) {
+      const btn = document.getElementById("playPauseBtn");
+      if (btn.textContent.includes("Pause")) { window.RADoiNativeAudio.stopNative(); btn.textContent = "▶ Play"; }
+      else { window.RADoiNativeAudio.playUrl(currentActiveStation.url); btn.textContent = "⏸ Pause"; }
+      return;
+    }
+    if(!audio.src) return;
+    if(audio.paused){audio.play();document.getElementById("playPauseBtn").textContent="⏸ Pause";}else{audio.pause();document.getElementById("playPauseBtn").textContent="▶ Play";}
+  }
   audio.addEventListener("ended",()=>{ if(state.appMode==="tracks"&&state.currentIndex+1<state.queue.length) playTrackAt(state.currentIndex+1); });
   audio.addEventListener("timeupdate",()=>{ if(state.appMode!=="tracks"||!audio.duration) return; document.getElementById("barFill").style.width=((audio.currentTime/audio.duration)*100)+"%"; document.getElementById("curTime").textContent=fmtTime(audio.currentTime); document.getElementById("durTime").textContent=fmtTime(audio.duration); highlightLyricAt(audio.currentTime); });
   function seekAudio(e) { if(!audio.duration) return; const r=e.currentTarget.getBoundingClientRect(); audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration; }
