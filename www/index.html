@@ -126,7 +126,30 @@
       opacity: 0; pointer-events: none; transition: 0.25s;
     }
     .status-toast.show { opacity: 1; }
-  </style>
+  
+  /* Light Theme */
+  body.theme-light { background:#f1f5f9 !important; color:#0f172a !important; }
+  body.theme-light .glass { background:rgba(255,255,255,0.88) !important; border:1px solid rgba(13,148,136,0.22) !important; color:#0f172a !important; box-shadow:0 4px 16px rgba(15,23,42,0.06) !important; }
+  body.theme-light .np-title, body.theme-light strong { color:#0f172a !important; }
+  body.theme-light .np-sub, body.theme-light .small, body.theme-light .li-meta { color:#475569 !important; }
+  body.theme-light input { background:#ffffff !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
+  body.theme-light .chip, body.theme-light .ctrl-btn, body.theme-light .mode-btn, body.theme-light .badge-btn, body.theme-light .ltab { background:#e2e8f0 !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
+  body.theme-light .mode-btn.active, body.theme-light .primary-btn, body.theme-light .ctrl-btn.play, body.theme-light .ltab.active { background:#0d9488 !important; color:#ffffff !important; border-color:#0d9488 !important; }
+  body.theme-light .list-item { background:#f8fafc !important; border:1px solid #e2e8f0 !important; }
+  body.theme-light .lyrics-box { background:#f8fafc !important; color:#1e293b !important; }
+
+  /* Wireframe Monochrome Theme */
+  body.theme-wireframe { background:#0a0a0a !important; color:#f5f5f5 !important; font-family:ui-monospace, SFMono-Regular, Menlo, monospace !important; }
+  body.theme-wireframe .glass { background:#0a0a0a !important; border:1.5px dashed #a3a3a3 !important; border-radius:4px !important; box-shadow:none !important; backdrop-filter:none !important; }
+  body.theme-wireframe .np-title, body.theme-wireframe strong, body.theme-wireframe .np-tag { color:#ffffff !important; letter-spacing:0.03em; }
+  body.theme-wireframe .np-sub, body.theme-wireframe .small, body.theme-wireframe .li-meta { color:#a3a3a3 !important; }
+  body.theme-wireframe input { background:#0a0a0a !important; color:#ffffff !important; border:1.5px solid #ffffff !important; border-radius:2px !important; }
+  body.theme-wireframe .chip, body.theme-wireframe .ctrl-btn, body.theme-wireframe .mode-btn, body.theme-wireframe .badge-btn, body.theme-wireframe .ltab { background:#0a0a0a !important; color:#f5f5f5 !important; border:1px solid #a3a3a3 !important; border-radius:2px !important; }
+  body.theme-wireframe .mode-btn.active, body.theme-wireframe .primary-btn, body.theme-wireframe .ctrl-btn.play, body.theme-wireframe .ltab.active { background:#ffffff !important; color:#0a0a0a !important; border:1.5px solid #ffffff !important; font-weight:700 !important; }
+  body.theme-wireframe .list-item { background:#0a0a0a !important; border:1px dashed #737373 !important; border-radius:2px !important; }
+  body.theme-wireframe .lyrics-box { background:#0a0a0a !important; border:1px solid #737373 !important; border-radius:2px !important; }
+  body.theme-wireframe img { filter:grayscale(100%) contrast(130%); }
+</style>
 </head>
 <body>
 <div class="app">
@@ -138,7 +161,7 @@
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
       <button class="badge-btn" onclick="wipeSession()">🧹 Wipe</button>
-      <button id="updateBtn" class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Updates</button>
+      <button class="badge-btn" id="themeToggleBtn" onclick="cycleAppTheme()">🌓 Theme: Teal</button><button id="updateBtn" class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Updates</button>
     </div>
   </header>
   <section id="vaultDrawer" class="glass drawer">
@@ -279,16 +302,67 @@
     updatePinButtonState(); recordHistory({title:t.title,subtitle:t.artist,tag:t.tag}); loadLyricsForTrack(t); renderList();
   }
   async function fetchRadioStations(q) {
-    showToast("Tuning global stations...");
-    const tag=encodeURIComponent(q.split(" ")[0].toLowerCase());
-    for(const host of ["de1.api.radio-browser.info","at1.api.radio-browser.info"]) {
+    showToast("Tuning global & Akashvani stations...");
+    const cleanQ = q.trim();
+    const lowQ = cleanQ.toLowerCase();
+    let results = [];
+
+    // 1. Check daily-updated All India Radio (Akashvani) directory for Indian/AIR queries
+    const airKeywords = ["air", "all india", "akashvani", "vividh", "fm gold", "fm rainbow", "raagam", "hindi", "gujarati", "malayalam", "tamil", "news"];
+    if (airKeywords.some(k => lowQ.includes(k))) {
       try {
-        const r=await fetch(`https://${host}/json/stations/byname/${tag}?limit=15&hidebroken=true&order=votes&reverse=true`), j=await r.json();
-        if(Array.isArray(j)&&j.length) { state.stations=j.filter(s=>s.url_resolved).map(s=>({name:s.name.trim(),country:s.country||"Global",tags:s.tags||"live",url:s.url_resolved})); break; }
-      } catch(e){}
+        const ar = await fetch("https://raw.githubusercontent.com/codito/akashvani/main/stations.json");
+        if (ar.ok) {
+          const aj = await ar.json();
+          const list = Array.isArray(aj) ? aj : (aj.stations || Object.values(aj));
+          const terms = lowQ.replace(/all india radio|akashvani|air/g, "").trim().split(/\s+/).filter(Boolean);
+          const matchedAir = list.filter(st => {
+            const url = st.stream_url || st.url || st.stream || "";
+            if (!url || !url.startsWith("http")) return false;
+            const hay = `${st.name || st.channel || ""} ${st.state || ""} ${st.language || ""}`.toLowerCase();
+            return terms.length === 0 || terms.every(t => hay.includes(t));
+          }).slice(0, 20).map(st => ({
+            name: (st.name || st.channel || "Akashvani Live").trim(),
+            country: "India (Akashvani)",
+            tags: [st.state, st.language, "AIR"].filter(Boolean).join(", "),
+            url: st.stream_url || st.url || st.stream
+          }));
+          results.push(...matchedAir);
+        }
+      } catch (e) {}
     }
-    if(state.stations.length) playStationAt(0); else showToast("No live stations matched");
+
+    // 2. Full-phrase Radio Browser search (fixes single-word 'all' truncation)
+    const encodedFull = encodeURIComponent(cleanQ);
+    for (const host of ["de1.api.radio-browser.info", "at1.api.radio-browser.info", "nl1.api.radio-browser.info"]) {
+      try {
+        const r = await fetch(`https://${host}/json/stations/search?name=${encodedFull}&limit=20&hidebroken=true&order=clickcount&reverse=true`);
+        const j = await r.json();
+        if (Array.isArray(j) && j.length) {
+          const rb = j.filter(s => s.url_resolved && s.lastcheckok === 1).map(s => ({
+            name: s.name.trim(),
+            country: s.country || "Global",
+            tags: s.tags || "live",
+            url: s.url_resolved
+          }));
+          results.push(...rb);
+          break;
+        }
+      } catch (e) {}
+    }
+
+    // Deduplicate by URL
+    const seen = new Set();
+    state.stations = results.filter(s => {
+      if (!s.url || seen.has(s.url)) return false;
+      seen.add(s.url);
+      return true;
+    });
+
+    if (state.stations.length) playStationAt(0);
+    else showToast("No live stations matched");
   }
+  
   function playStationAt(idx) {
     if(idx<0||idx>=state.stations.length) return; state.currentIndex=idx; const s=state.stations[idx];
     document.getElementById("npModeTag").textContent="LIVE 24/7 FM"; document.getElementById("npTitle").textContent=s.name; document.getElementById("npArtist").textContent=`${s.country} • ${s.tags.slice(0,40)}`;
@@ -301,7 +375,15 @@
       updateMediaSession(s.name, s.country + " (HLS Live)", "RADoi");
     } else {
       if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative();
-      audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>showToast("Stream offline—skipping"));
+      audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{
+        if (window.RADoiNativeAudio) {
+          window.RADoiNativeAudio.playUrl(s.url);
+          document.getElementById("playPauseBtn").textContent="⏸ Pause";
+          updateMediaSession(s.name, s.country + " (Native Stream)", "RADoi");
+        } else {
+          showToast("Stream offline—try next station");
+        }
+      });
     }
     updatePinButtonState(); recordHistory({title:s.name,subtitle:s.country+" (Live FM)",tag:state.moodTag}); renderList();
   }
@@ -440,6 +522,23 @@
     state.stations = list;
     playStationAt(idx);
   }
+  function movePinnedStation(idx, dir, ev) {
+    if (ev) ev.stopPropagation();
+    const list = getPinnedStations();
+    const target = idx + dir;
+    if (target < 0 || target >= list.length) return;
+    const tmp = list[idx];
+    list[idx] = list[target];
+    list[target] = tmp;
+    savePinnedStations(list);
+  }
+  function removePinnedStation(idx, ev) {
+    if (ev) ev.stopPropagation();
+    const list = getPinnedStations();
+    const removed = list.splice(idx, 1)[0];
+    savePinnedStations(list);
+    if (removed) showToast("Unpinned " + removed.name);
+  }
   function renderPinnedBar() {
     const list = getPinnedStations();
     const wrap = document.getElementById("pinnedBarWrap");
@@ -452,10 +551,34 @@
     }
     wrap.style.display = "block";
     countLabel.textContent = list.length + (list.length === 1 ? " channel" : " channels");
-    container.innerHTML = list.map((s, i) =>
-      `<span class="chip" style="white-space:nowrap; border-color:rgba(45,212,191,0.45);" onclick="playPinnedStation(${i})">📌 ${s.name.replace(/</g, "&lt;")}</span>`
-    ).join("");
+    container.innerHTML = list.map((s, i) => {
+      const leftBtn = i > 0 ? `<span style="padding:0 4px; opacity:0.8;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : "";
+      const rightBtn = i < list.length - 1 ? `<span style="padding:0 4px; opacity:0.8;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : "";
+      const delBtn = `<span style="padding:0 3px; opacity:0.75;" onclick="removePinnedStation(${i}, event)">✕</span>`;
+      return `<span class="chip" style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; border-color:rgba(45,212,191,0.45);" onclick="playPinnedStation(${i})">📌 ${s.name.replace(/</g, "&lt;")} ${leftBtn}${rightBtn}${delBtn}</span>`;
+    }).join("");
   }
+
+  // --- Theme Switcher (Teal Dark / Light / Wireframe Monochrome) ---
+  const RADOI_THEMES = [
+    { id: "teal", label: "🌓 Theme: Teal", cls: "" },
+    { id: "light", label: "☀️ Theme: Light", cls: "theme-light" },
+    { id: "wireframe", label: "📐 Theme: Wire", cls: "theme-wireframe" }
+  ];
+  function applyAppTheme(themeId) {
+    const t = RADOI_THEMES.find(x => x.id === themeId) || RADOI_THEMES[0];
+    document.body.classList.remove("theme-light", "theme-wireframe");
+    if (t.cls) document.body.classList.add(t.cls);
+    const btn = document.getElementById("themeToggleBtn");
+    if (btn) btn.textContent = t.label;
+    localStorage.setItem("radoi_theme", t.id);
+  }
+  function cycleAppTheme() {
+    const cur = localStorage.getItem("radoi_theme") || "teal";
+    const nextIdx = (RADOI_THEMES.findIndex(x => x.id === cur) + 1) % RADOI_THEMES.length;
+    applyAppTheme(RADOI_THEMES[nextIdx].id);
+  }
+  applyAppTheme(localStorage.getItem("radoi_theme") || "teal");
   renderPinnedBar();
 </script>
 </body>
