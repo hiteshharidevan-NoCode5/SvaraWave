@@ -100,7 +100,7 @@ jobs:
                   super.onCreate();
                   PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                   if (pm != null) {
-                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RADio::MediaWakeLock");
+                      wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "RADoi::MediaWakeLock");
                       wakeLock.acquire();
                   }
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
@@ -113,7 +113,7 @@ jobs:
                   Notification.Builder nb = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                       ? new Notification.Builder(this, CHANNEL_ID)
                       : new Notification.Builder(this);
-                  Notification notif = nb.setContentTitle("RADio • Radio Over Internet")
+                  Notification notif = nb.setContentTitle("RADoi • Radio Over Internet")
                       .setContentText("Background audio active")
                       .setSmallIcon(android.R.drawable.ic_media_play)
                       .setContentIntent(pi)
@@ -189,8 +189,8 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.${{ github.run_number }}
-          name: RADio v1.0.${{ github.run_number }}
-          body: "Rebranded to RADio (Radio Over Internet) with Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Artifacts: RADoi.apk & RADoi.zip."
+          name: RADoi v1.0.${{ github.run_number }}
+          body: "Rebranded to RADoi (Radio Over Internet) with Android Foreground MediaPlaybackService + WakeLock (v1.0.5). Artifacts: RADoi.apk & RADoi.zip."
           files: |
             dist/RADoi.apk
             dist/RADoi.zip
