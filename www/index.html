@@ -158,44 +158,84 @@
   .list-item > span { flex-shrink:0 !important; white-space:nowrap !important; }
   .np-header > div:first-child { min-width:0 !important; flex:1 1 auto !important; overflow-wrap:anywhere !important; }
 
-  /* Multi-Page App Layout & Bottom Navigation */
-  body { padding-bottom: 185px !important; }
-  .app-page { display: none; animation: pageFade 0.16s ease-out; }
+  /* Multi-Page App Layout, 2-Column Pinned Grid & Full-Page Swipe Player */
+  body { padding-bottom: 108px !important; }
+  .app-page { display: none; animation: pageFade 0.15s ease-out; }
   .app-page.active { display: block; }
   @keyframes pageFade { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
 
-  .docked-player {
-    position: fixed; left: 10px; right: 10px; bottom: 64px; z-index: 90;
-    margin: 0 !important; padding: 10px 12px !important;
-    box-shadow: 0 -4px 20px rgba(0,0,0,0.45) !important;
+  /* 2-Column Pinned Presets Grid (consistent across Teal, Light & Wireframe) */
+  .pinned-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 6px;
   }
-  .docked-player .np-title { font-size: 15px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .docked-player .controls { margin-top: 8px !important; }
+  .pin-tile {
+    display: flex; flex-direction: column; justify-content: space-between;
+    padding: 10px; border-radius: 12px; min-height: 76px;
+    background: rgba(13, 148, 136, 0.14);
+    border: 1px solid rgba(45, 212, 191, 0.35);
+    cursor: pointer; user-select: none; min-width: 0;
+  }
+  .pin-tile-title {
+    font-size: 13px; font-weight: 700; line-height: 1.25;
+    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+    overflow: hidden; overflow-wrap: anywhere;
+  }
+  .pin-tile-actions {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 6px; font-size: 11px; opacity: 0.85;
+  }
+  body.theme-light .pin-tile { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
+  body.theme-wireframe .pin-tile { background: #0a0a0a !important; border: 1.5px dashed #a3a3a3 !important; border-radius: 2px !important; color: #ffffff !important; }
+
+  /* Full-Page Now Playing Card with Swipe Support */
+  .full-np-card {
+    min-height: calc(100vh - 155px);
+    display: flex; flex-direction: column; justify-content: space-between;
+    touch-action: pan-y;
+  }
+  .swipe-hint {
+    text-align: center; font-size: 11px; opacity: 0.7;
+    padding: 6px; border-radius: 8px;
+    border: 1px dashed rgba(45, 212, 191, 0.3);
+    margin: 10px 0;
+  }
+  body.theme-wireframe .swipe-hint { border-color: #737373 !important; border-radius: 2px !important; }
+
+  /* Slim Mini-Bar shown only when away from Now Playing page */
+  .slim-minibar {
+    position: fixed; left: 8px; right: 8px; bottom: 62px; height: 40px; z-index: 90;
+    display: none; align-items: center; justify-content: space-between; gap: 8px;
+    padding: 0 12px; border-radius: 10px;
+    background: rgba(6, 24, 28, 0.96); border: 1px solid rgba(45, 212, 191, 0.35);
+    backdrop-filter: blur(12px); cursor: pointer;
+  }
+  .slim-minibar.visible { display: flex; }
+  body.theme-light .slim-minibar { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
+  body.theme-wireframe .slim-minibar { background: #0a0a0a !important; border: 1.5px solid #ffffff !important; border-radius: 2px !important; color: #ffffff !important; }
 
   .bottom-nav {
     position: fixed; left: 0; right: 0; bottom: 0; height: 58px; z-index: 100;
-    display: grid; grid-template-columns: repeat(4, 1fr);
+    display: grid; grid-template-columns: repeat(5, 1fr);
     background: rgba(6, 24, 28, 0.96); backdrop-filter: blur(14px);
     border-top: 1px solid rgba(45, 212, 191, 0.25);
   }
   .nav-tab {
     background: transparent; border: none; color: #94a3b8;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 2px;
+    gap: 2px; font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px 1px;
   }
-  .nav-tab .nav-ico { font-size: 16px; line-height: 1; }
+  .nav-tab .nav-ico { font-size: 15px; line-height: 1; }
   .nav-tab.active { color: #2dd4bf; }
 
-  /* Light Theme Bottom Nav */
   body.theme-light .bottom-nav { background: rgba(255, 255, 255, 0.96) !important; border-top: 1px solid #cbd5e1 !important; }
   body.theme-light .nav-tab { color: #64748b !important; }
   body.theme-light .nav-tab.active { color: #0d9488 !important; }
-
-  /* Wireframe Theme Bottom Nav & Docked Player */
   body.theme-wireframe .bottom-nav { background: #0a0a0a !important; border-top: 1.5px dashed #a3a3a3 !important; }
   body.theme-wireframe .nav-tab { color: #a3a3a3 !important; font-family: inherit !important; }
   body.theme-wireframe .nav-tab.active { color: #0a0a0a !important; background: #ffffff !important; }
-  body.theme-wireframe .docked-player { background: #0a0a0a !important; box-shadow: none !important; }
 </style>
 </head>
 <body>
@@ -212,29 +252,84 @@
     </div>
   </header>
   
-  <!-- PAGE 1: LIVE RADIO & PINNED CHANNELS -->
+  
+  <!-- PAGE 1: HOME / PINNED PRESETS GRID (NO-SCROLL FIT) -->
   <div id="page-radio" class="app-page active">
-    <section class="glass">
-    <div id="pinnedBarWrap" style="display:none; margin-bottom:10px;">
+    <section class="glass" style="padding:10px 12px;">
+      <div class="search-row">
+        <input type="text" id="seedInput" placeholder="Search BBC, Vividh Bharati, Akashvani..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block'; }" />
+        <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block';">Tune</button>
+      </div>
+      <div class="chips" style="margin-top:6px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;">
+        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('All India Radio')">🇮🇳 Akashvani</span>
+        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('BBC World Service')">🇬🇧 BBC News</span>
+        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('NPR News')">🇺🇸 NPR</span>
+        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('Jazz')">🎷 Jazz</span>
+        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('Classical')">🎻 Classical</span>
+      </div>
+    </section>
+
+    <section id="searchResultsDrawer" class="glass" style="display:none; padding:10px 12px;">
       <div class="row-between" style="margin-bottom:6px;">
-        <span class="small" style="font-weight:600; color:#2dd4bf;">📌 Pinned Channels</span>
+        <strong style="font-size:13px;" id="listHeading">Search Results</strong>
+        <button class="badge-btn" onclick="document.getElementById('searchResultsDrawer').style.display='none'">✕ Close</button>
+      </div>
+      <div id="itemsList" style="max-height:240px; overflow-y:auto;"></div>
+    </section>
+
+    <section class="glass" id="pinnedBarWrap" style="padding:10px 12px;">
+      <div class="row-between" style="margin-bottom:4px;">
+        <strong style="font-size:13px;">📌 Pinned Channels</strong>
         <span class="small" id="pinnedCountLabel">0 saved</span>
       </div>
-      <div class="chips" id="pinnedChipsList" style="flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px;"></div>
-    </div>
-    <div class="search-row"><input type="text" id="seedInput" placeholder="Search BBC, Vividh Bharati, Akashvani, Jazz..." onkeydown="if(event.key==='Enter') handleSeedSubmit()" /><button class="primary-btn" onclick="handleSeedSubmit()">Tune</button></div>
-    <div class="chips">
-      <span class="chip" onclick="quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal (Full)</span>
-      <span class="chip" onclick="quickSeed('Ambient Chill Meditation', 'ambient')">Ambient Chill (Full)</span>
-      <span class="chip" onclick="quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk (Full)</span>
-      <span class="chip" onclick="quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi Beats (Full)</span>
-      <span class="chip" onclick="quickSeed('Jazz Piano Late Night', 'jazz')">Late Night Jazz (Full)</span>
-    </div>
-  </section>
-    <section class="glass"><div class="row-between"><strong style="font-size:14px;" id="listHeading">Adaptive Full-Length Queue</strong><span class="small" id="listSub">Audius + Internet Archive + Radio</span></div><div id="itemsList"></div></section>
+      <div id="pinnedChipsList" class="pinned-grid"></div>
+      <div id="emptyPinsHint" class="small" style="display:none; padding:14px 4px; text-align:center;">
+        Search any station above, tap it to open Now Playing, and tap <strong>📌 Pin</strong> to save it here.
+      </div>
+    </section>
   </div>
 
-  <!-- PAGE 2: MOOD QUEUE & MULTI-SCRIPT LYRICS -->
+  <!-- PAGE 2: FULL-PAGE NOW PLAYING WITH LEFT/RIGHT SWIPE & SLEEP TIMER -->
+  <div id="page-player" class="app-page">
+    <section class="glass full-np-card" id="swipePlayerCard">
+      <div>
+        <div class="row-between">
+          <span class="np-tag" id="npModeTag">READY • LIVE RADIO</span>
+          <div style="display:flex; gap:5px; align-items:center;">
+            <span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span>
+            <span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span>
+          </div>
+        </div>
+        <div style="margin-top:18px;">
+          <div class="np-title" id="npTitle" style="font-size:22px; line-height:1.25;">Select a Pinned Channel</div>
+          <div class="np-sub" id="npArtist" style="margin-top:6px; font-size:13px;">Tap any preset on Home or swipe left/right to switch channels</div>
+        </div>
+      </div>
+
+      <div class="swipe-hint">⇄ Swipe Left for Next Channel • Swipe Right for Previous</div>
+
+      <div>
+        <div class="progress-wrap" id="progressSection" style="display:none; margin-bottom:12px;">
+          <div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div>
+          <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
+        </div>
+
+        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px;">
+          <button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button>
+          <button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
+          <button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button>
+        </div>
+
+        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:8px;">
+          <button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex; justify-content:center;" onclick="togglePinCurrentStation()">📌 Pin</button>
+          <button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button>
+          <button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- PAGE 3: MOOD QUEUE & MULTI-SCRIPT LYRICS -->
   <div id="page-mood" class="app-page">
     <section class="glass">
       <div class="row-between" style="margin-bottom:8px;">
@@ -263,7 +358,7 @@
     </section>
   </div>
 
-  <!-- PAGE 3: PRIVACY VAULT & STORAGE -->
+  <!-- PAGE 4: PRIVACY VAULT & STORAGE -->
   <div id="page-vault" class="app-page">
     <section id="vaultDrawer" class="glass" style="display:block;">
     <div class="row-between"><strong>Privacy & Pro History Vault</strong><button class="badge-btn" onclick="toggleDrawer('vaultDrawer')">✕ Close</button></div>
@@ -284,11 +379,11 @@
   </section>
   </div>
 
-  <!-- PAGE 4: APPEARANCE & APP INFO -->
+  <!-- PAGE 5: APPEARANCE & SETTINGS -->
   <div id="page-settings" class="app-page">
     <section class="glass">
       <strong style="font-size:15px;">🎨 Appearance & Theme</strong>
-      <p class="small" style="margin:6px 0 12px;">Switch visual style across all RADoi pages.</p>
+      <p class="small" style="margin:6px 0 12px;">All themes share the same compact 2-column preset grid.</p>
       <div class="chips">
         <span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Frosted Glass</span>
         <span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span>
@@ -296,30 +391,31 @@
       </div>
     </section>
     <section class="glass">
-      <strong style="font-size:15px;">📻 About RADoi</strong>
-      <p class="small" style="margin:6px 0 12px;">Radio Over Internet • v1.0.13 • Privacy-first background streaming with pinned presets and Akashvani + Global Radio directories.</p>
-      <div class="pill-group">
-        <button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check GitHub Releases</button>
-        <button class="badge-btn" onclick="wipeSession()">🧹 Wipe RAM Session</button>
+      <strong style="font-size:15px;">⚡ Playback Preferences</strong>
+      <div class="pill-group" style="margin-top:10px;">
+        <button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Tune #1 Pin on Launch: Off</button>
+        <button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button>
+        <button class="badge-btn" onclick="wipeSession()">🧹 Wipe RAM</button>
       </div>
     </section>
   </div>
 
-  <section class="glass docked-player">
-    <div class="np-header">
-      <div><div class="np-tag" id="npModeTag">READY • INCOGNITO RAM SESSION</div><div class="np-title" id="npTitle">Pick a seed song or mood</div><div class="np-sub" id="npArtist">100% legal open-API full tracks & global radio</div></div>
-      <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood Lock: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">FULL TRACK</span></div>
+  <!-- SLIM MINI-BAR (VISIBLE WHEN AWAY FROM NOW PLAYING PAGE) -->
+  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')">
+    <div style="min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:600;">
+      📻 <span id="miniBarTitle">Tap to open Now Playing</span>
     </div>
-    <div class="progress-wrap" id="progressSection"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
-    <div class="controls"><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Skip & Recalibrate</button><button class="ctrl-btn" id="pinStationBtn" style="display:none;" onclick="togglePinCurrentStation()">📌 Pin</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Lock Vibe</button></div>
-  </section>
+    <button class="badge-btn" style="padding:3px 8px;" onclick="event.stopPropagation(); togglePlay();">⏯</button>
+  </div>
 
   <nav class="bottom-nav">
-    <button class="nav-tab active" id="nav-radio" onclick="navigateToPage('radio')"><span class="nav-ico">🌍</span><span>Radio</span></button>
+    <button class="nav-tab active" id="nav-radio" onclick="navigateToPage('radio')"><span class="nav-ico">📌</span><span>Home</span></button>
+    <button class="nav-tab" id="nav-player" onclick="navigateToPage('player')"><span class="nav-ico">📻</span><span>Playing</span></button>
     <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎵</span><span>Mood</span></button>
     <button class="nav-tab" id="nav-vault" onclick="navigateToPage('vault')"><span class="nav-ico">🛡️</span><span>Vault</span></button>
     <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">📐</span><span>Theme</span></button>
   </nav>
+
 
 </div>
 <div class="status-toast" id="toast"></div>
@@ -650,20 +746,27 @@
     const wrap = document.getElementById("pinnedBarWrap");
     const container = document.getElementById("pinnedChipsList");
     const countLabel = document.getElementById("pinnedCountLabel");
+    const emptyHint = document.getElementById("emptyPinsHint");
     if (!wrap || !container) return;
-    if (!list.length) {
-      wrap.style.display = "none";
-      return;
-    }
     wrap.style.display = "block";
     countLabel.textContent = list.length + (list.length === 1 ? " channel" : " channels");
+    if (!list.length) {
+      container.innerHTML = "";
+      if (emptyHint) emptyHint.style.display = "block";
+      return;
+    }
+    if (emptyHint) emptyHint.style.display = "none";
     container.innerHTML = list.map((s, i) => {
-      const leftBtn = i > 0 ? `<span style="padding:0 4px; opacity:0.8;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : "";
-      const rightBtn = i < list.length - 1 ? `<span style="padding:0 4px; opacity:0.8;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : "";
-      const delBtn = `<span style="padding:0 3px; opacity:0.75;" onclick="removePinnedStation(${i}, event)">✕</span>`;
-      return `<span class="chip" style="display:inline-flex; align-items:center; gap:4px; white-space:nowrap; border-color:rgba(45,212,191,0.45);" onclick="playPinnedStation(${i})">📌 ${s.name.replace(/</g, "&lt;")} ${leftBtn}${rightBtn}${delBtn}</span>`;
+      const leftBtn = i > 0 ? `<span style="padding:2px 5px;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : `<span style="opacity:0.25;padding:2px 5px;">◀</span>`;
+      const rightBtn = i < list.length - 1 ? `<span style="padding:2px 5px;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : `<span style="opacity:0.25;padding:2px 5px;">▶</span>`;
+      const delBtn = `<span style="padding:2px 5px;" onclick="removePinnedStation(${i}, event)">✕</span>`;
+      return `<div class="pin-tile" onclick="playPinnedStation(${i})">
+        <div class="pin-tile-title">📌 ${s.name.replace(/</g, "&lt;")}</div>
+        <div class="pin-tile-actions"><div>${leftBtn}${rightBtn}</div>${delBtn}</div>
+      </div>`;
     }).join("");
   }
+
 
   // --- Theme Switcher (Teal Dark / Light / Wireframe Monochrome) ---
   const RADOI_THEMES = [
@@ -687,6 +790,85 @@
   applyAppTheme(localStorage.getItem("radoi_theme") || "teal");
   renderPinnedBar();
 
+  function quickRadioChip(q) {
+    document.getElementById("seedInput").value = q;
+    state.appMode = "radio";
+    document.getElementById("searchResultsDrawer").style.display = "block";
+    fetchRadioStations(q);
+  }
+
+  function prevChannelOrTrack() {
+    if (state.appMode === "radio" && state.stations.length) {
+      const prev = (state.currentIndex - 1 + state.stations.length) % state.stations.length;
+      playStationAt(prev);
+    } else if (state.appMode === "tracks" && state.queue.length) {
+      const prev = (state.currentIndex - 1 + state.queue.length) % state.queue.length;
+      playTrackAt(prev);
+    }
+  }
+
+  // Swipe Left / Right on Full-Page Now Playing Card
+  (function initPlayerSwipe() {
+    const card = document.getElementById("swipePlayerCard");
+    if (!card) return;
+    let startX = 0, startY = 0;
+    card.addEventListener("touchstart", e => {
+      if (!e.touches || !e.touches.length) return;
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+    }, { passive: true });
+    card.addEventListener("touchend", e => {
+      if (!e.changedTouches || !e.changedTouches.length) return;
+      const dx = e.changedTouches[0].clientX - startX;
+      const dy = e.changedTouches[0].clientY - startY;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        if (dx < 0) { showToast("⏭ Next channel"); skipCurrent(); }
+        else { showToast("⏮ Previous channel"); prevChannelOrTrack(); }
+      }
+    }, { passive: true });
+  })();
+
+  // Sleep Timer (Off -> 15m -> 30m -> 60m)
+  let sleepTimerHandle = null;
+  const SLEEP_STEPS = [0, 15, 30, 60];
+  let sleepStepIdx = 0;
+  function cycleSleepTimer() {
+    if (sleepTimerHandle) { clearTimeout(sleepTimerHandle); sleepTimerHandle = null; }
+    sleepStepIdx = (sleepStepIdx + 1) % SLEEP_STEPS.length;
+    const mins = SLEEP_STEPS[sleepStepIdx];
+    const btn = document.getElementById("sleepTimerBtn");
+    if (!mins) {
+      if (btn) btn.textContent = "⏲ Sleep: Off";
+      showToast("Sleep timer off");
+      return;
+    }
+    if (btn) btn.textContent = `⏲ Sleep: ${mins}m`;
+    showToast(`Sleep timer set for ${mins} min`);
+    sleepTimerHandle = setTimeout(() => {
+      audio.pause();
+      if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative();
+      document.getElementById("playPauseBtn").textContent = "▶ Play";
+      if (btn) btn.textContent = "⏲ Sleep: Off";
+      sleepStepIdx = 0;
+      showToast("⏲ Sleep timer stopped playback");
+    }, mins * 60 * 1000);
+  }
+
+  // Auto-Tune Top Pinned Channel on Launch
+  function toggleAutoPlayPin() {
+    const cur = localStorage.getItem("radoi_autoplay_pin") === "1";
+    const next = !cur;
+    localStorage.setItem("radoi_autoplay_pin", next ? "1" : "0");
+    updateAutoPlayPinLabel();
+    showToast(next ? "Will auto-tune #1 pin on launch" : "Auto-tune on launch disabled");
+  }
+  function updateAutoPlayPinLabel() {
+    const btn = document.getElementById("autoPlayPinBtn");
+    const on = localStorage.getItem("radoi_autoplay_pin") === "1";
+    if (btn) btn.textContent = on ? "▶ Auto-Tune #1 Pin: On" : "▶ Auto-Tune #1 Pin: Off";
+  }
+  updateAutoPlayPinLabel();
+
   function navigateToPage(pageId) {
     document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
     document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
@@ -694,32 +876,54 @@
     const targetNav = document.getElementById("nav-" + pageId);
     if (targetPage) targetPage.classList.add("active");
     if (targetNav) targetNav.classList.add("active");
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    const mini = document.getElementById("slimMiniBar");
+    const miniTitle = document.getElementById("miniBarTitle");
+    if (mini && miniTitle) {
+      const activeTitle = document.getElementById("npTitle").textContent;
+      miniTitle.textContent = activeTitle;
+      if (pageId !== "player" && activeTitle && activeTitle !== "Select a Pinned Channel") {
+        mini.classList.add("visible");
+      } else {
+        mini.classList.remove("visible");
+      }
+    }
 
     if (pageId === "radio") {
       state.appMode = "radio";
       document.getElementById("progressSection").style.display = "none";
-      document.getElementById("listHeading").textContent = "Live Global & Akashvani Radio";
-      if (!state.stations.length) {
-        const pinned = getPinnedStations();
-        if (pinned.length) { state.stations = pinned; renderList(); }
-      } else {
-        renderList();
-      }
+      renderPinnedBar();
     } else if (pageId === "mood") {
       state.appMode = "tracks";
       document.getElementById("lyricsCard").style.display = "block";
       document.getElementById("progressSection").style.display = "block";
       const mirror = document.getElementById("moodTracksMirror");
       if (mirror) mirror.innerHTML = document.getElementById("itemsList").innerHTML;
+    } else if (pageId === "player") {
+      document.getElementById("progressSection").style.display = state.appMode === "tracks" ? "block" : "none";
     }
   }
-  // Default to Radio mode on startup
+
+  // Open full-page Now Playing automatically whenever a station or track starts
+  const _origPlayStationAt = playStationAt;
+  playStationAt = function(idx) {
+    _origPlayStationAt(idx);
+    navigateToPage("player");
+  };
+  const _origPlayTrackAt = playTrackAt;
+  playTrackAt = function(idx) {
+    _origPlayTrackAt(idx);
+    navigateToPage("player");
+  };
+
+  // Startup initialization
   state.appMode = "radio";
-  document.getElementById("progressSection").style.display = "none";
-  document.getElementById("listHeading").textContent = "Live Global & Akashvani Radio";
+  renderPinnedBar();
   const initialPins = getPinnedStations();
-  if (initialPins.length) { state.stations = initialPins; renderList(); }
+  if (initialPins.length) {
+    state.stations = initialPins;
+    if (localStorage.getItem("radoi_autoplay_pin") === "1") {
+      setTimeout(() => playPinnedStation(0), 400);
+    }
+  }
 </script>
-</body>
-</html>
