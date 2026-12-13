@@ -157,6 +157,45 @@
   .list-item > div { min-width:0 !important; flex:1 1 auto !important; overflow-wrap:anywhere !important; word-break:break-word !important; }
   .list-item > span { flex-shrink:0 !important; white-space:nowrap !important; }
   .np-header > div:first-child { min-width:0 !important; flex:1 1 auto !important; overflow-wrap:anywhere !important; }
+
+  /* Multi-Page App Layout & Bottom Navigation */
+  body { padding-bottom: 185px !important; }
+  .app-page { display: none; animation: pageFade 0.16s ease-out; }
+  .app-page.active { display: block; }
+  @keyframes pageFade { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+  .docked-player {
+    position: fixed; left: 10px; right: 10px; bottom: 64px; z-index: 90;
+    margin: 0 !important; padding: 10px 12px !important;
+    box-shadow: 0 -4px 20px rgba(0,0,0,0.45) !important;
+  }
+  .docked-player .np-title { font-size: 15px !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .docked-player .controls { margin-top: 8px !important; }
+
+  .bottom-nav {
+    position: fixed; left: 0; right: 0; bottom: 0; height: 58px; z-index: 100;
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    background: rgba(6, 24, 28, 0.96); backdrop-filter: blur(14px);
+    border-top: 1px solid rgba(45, 212, 191, 0.25);
+  }
+  .nav-tab {
+    background: transparent; border: none; color: #94a3b8;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 2px; font-size: 11px; font-weight: 600; cursor: pointer; padding: 4px 2px;
+  }
+  .nav-tab .nav-ico { font-size: 16px; line-height: 1; }
+  .nav-tab.active { color: #2dd4bf; }
+
+  /* Light Theme Bottom Nav */
+  body.theme-light .bottom-nav { background: rgba(255, 255, 255, 0.96) !important; border-top: 1px solid #cbd5e1 !important; }
+  body.theme-light .nav-tab { color: #64748b !important; }
+  body.theme-light .nav-tab.active { color: #0d9488 !important; }
+
+  /* Wireframe Theme Bottom Nav & Docked Player */
+  body.theme-wireframe .bottom-nav { background: #0a0a0a !important; border-top: 1.5px dashed #a3a3a3 !important; }
+  body.theme-wireframe .nav-tab { color: #a3a3a3 !important; font-family: inherit !important; }
+  body.theme-wireframe .nav-tab.active { color: #0a0a0a !important; background: #ffffff !important; }
+  body.theme-wireframe .docked-player { background: #0a0a0a !important; box-shadow: none !important; }
 </style>
 </head>
 <body>
@@ -172,7 +211,61 @@
       <button class="badge-btn" id="themeToggleBtn" onclick="cycleAppTheme()">🌓 Theme: Teal</button><button id="updateBtn" class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Updates</button>
     </div>
   </header>
-  <section id="vaultDrawer" class="glass drawer">
+  
+  <!-- PAGE 1: LIVE RADIO & PINNED CHANNELS -->
+  <div id="page-radio" class="app-page active">
+    <section class="glass">
+    <div id="pinnedBarWrap" style="display:none; margin-bottom:10px;">
+      <div class="row-between" style="margin-bottom:6px;">
+        <span class="small" style="font-weight:600; color:#2dd4bf;">📌 Pinned Channels</span>
+        <span class="small" id="pinnedCountLabel">0 saved</span>
+      </div>
+      <div class="chips" id="pinnedChipsList" style="flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px;"></div>
+    </div>
+    <div class="search-row"><input type="text" id="seedInput" placeholder="Search BBC, Vividh Bharati, Akashvani, Jazz..." onkeydown="if(event.key==='Enter') handleSeedSubmit()" /><button class="primary-btn" onclick="handleSeedSubmit()">Tune</button></div>
+    <div class="chips">
+      <span class="chip" onclick="quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal (Full)</span>
+      <span class="chip" onclick="quickSeed('Ambient Chill Meditation', 'ambient')">Ambient Chill (Full)</span>
+      <span class="chip" onclick="quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk (Full)</span>
+      <span class="chip" onclick="quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi Beats (Full)</span>
+      <span class="chip" onclick="quickSeed('Jazz Piano Late Night', 'jazz')">Late Night Jazz (Full)</span>
+    </div>
+  </section>
+    <section class="glass"><div class="row-between"><strong style="font-size:14px;" id="listHeading">Adaptive Full-Length Queue</strong><span class="small" id="listSub">Audius + Internet Archive + Radio</span></div><div id="itemsList"></div></section>
+  </div>
+
+  <!-- PAGE 2: MOOD QUEUE & MULTI-SCRIPT LYRICS -->
+  <div id="page-mood" class="app-page">
+    <section class="glass">
+      <div class="row-between" style="margin-bottom:8px;">
+        <strong style="font-size:14px;">🎵 Adaptive Mood Discovery</strong>
+        <span class="small">Full-Length Open Catalogs</span>
+      </div>
+      <div class="search-row">
+        <input type="text" id="moodSeedInput" placeholder="Song, artist, or mood..." onkeydown="if(event.key==='Enter'){document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit();}" />
+        <button class="primary-btn" onclick="document.getElementById('seedInput').value=document.getElementById('moodSeedInput').value; state.appMode='tracks'; handleSeedSubmit();">Scour</button>
+      </div>
+      <div class="chips" style="margin-top:8px;">
+        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal</span>
+        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Ambient Chill Meditation', 'ambient')">Ambient Chill</span>
+        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk</span>
+        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi Beats</span>
+        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Jazz Piano Late Night', 'jazz')">Late Night Jazz</span>
+      </div>
+    </section>
+    <section class="glass" id="lyricsCard">
+    <div class="row-between" style="margin-bottom:8px;"><strong style="font-size:14px;">Live Multi-Script Captions</strong><div class="lyrics-tabs"><button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button><button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button><button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button></div></div>
+    <div class="lyrics-box" id="lyricsBox"><div class="lyric-line active">Start a song to load synchronized lyrics in Original, Transliterated English, or Translated text.</div></div>
+  </section>
+    <section class="glass">
+      <div class="row-between"><strong style="font-size:14px;">Adaptive Track Queue</strong><span class="small">Audius + Internet Archive</span></div>
+      <div id="moodTracksMirror"></div>
+    </section>
+  </div>
+
+  <!-- PAGE 3: PRIVACY VAULT & STORAGE -->
+  <div id="page-vault" class="app-page">
+    <section id="vaultDrawer" class="glass" style="display:block;">
     <div class="row-between"><strong>Privacy & Pro History Vault</strong><button class="badge-btn" onclick="toggleDrawer('vaultDrawer')">✕ Close</button></div>
     <p class="small"><strong>Default Mode: Incognito.</strong> Nothing is written to storage—closing the app erases all tracks immediately.</p>
     <div class="pill-group">
@@ -189,28 +282,30 @@
       <div id="savedHistoryList" style="max-height:140px; overflow-y:auto;"></div>
     </div>
   </section>
-  <div class="mode-switch">
-    <button id="tabTrackMode" class="mode-btn active" onclick="switchAppMode('tracks')">🎵 Mood Queue + Lyrics</button>
-    <button id="tabRadioMode" class="mode-btn" onclick="switchAppMode('radio')">🌍 Live World Radio (24/7)</button>
   </div>
-  <section class="glass">
-    <div id="pinnedBarWrap" style="display:none; margin-bottom:10px;">
-      <div class="row-between" style="margin-bottom:6px;">
-        <span class="small" style="font-weight:600; color:#2dd4bf;">📌 Pinned Channels</span>
-        <span class="small" id="pinnedCountLabel">0 saved</span>
+
+  <!-- PAGE 4: APPEARANCE & APP INFO -->
+  <div id="page-settings" class="app-page">
+    <section class="glass">
+      <strong style="font-size:15px;">🎨 Appearance & Theme</strong>
+      <p class="small" style="margin:6px 0 12px;">Switch visual style across all RADoi pages.</p>
+      <div class="chips">
+        <span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Frosted Glass</span>
+        <span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span>
+        <span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe Monochrome</span>
       </div>
-      <div class="chips" id="pinnedChipsList" style="flex-wrap:nowrap; overflow-x:auto; padding-bottom:4px;"></div>
-    </div>
-    <div class="search-row"><input type="text" id="seedInput" placeholder="Type a song, artist, or mood..." onkeydown="if(event.key==='Enter') handleSeedSubmit()" /><button class="primary-btn" onclick="handleSeedSubmit()">Tune</button></div>
-    <div class="chips">
-      <span class="chip" onclick="quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal (Full)</span>
-      <span class="chip" onclick="quickSeed('Ambient Chill Meditation', 'ambient')">Ambient Chill (Full)</span>
-      <span class="chip" onclick="quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk (Full)</span>
-      <span class="chip" onclick="quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi Beats (Full)</span>
-      <span class="chip" onclick="quickSeed('Jazz Piano Late Night', 'jazz')">Late Night Jazz (Full)</span>
-    </div>
-  </section>
-  <section class="glass">
+    </section>
+    <section class="glass">
+      <strong style="font-size:15px;">📻 About RADoi</strong>
+      <p class="small" style="margin:6px 0 12px;">Radio Over Internet • v1.0.13 • Privacy-first background streaming with pinned presets and Akashvani + Global Radio directories.</p>
+      <div class="pill-group">
+        <button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check GitHub Releases</button>
+        <button class="badge-btn" onclick="wipeSession()">🧹 Wipe RAM Session</button>
+      </div>
+    </section>
+  </div>
+
+  <section class="glass docked-player">
     <div class="np-header">
       <div><div class="np-tag" id="npModeTag">READY • INCOGNITO RAM SESSION</div><div class="np-title" id="npTitle">Pick a seed song or mood</div><div class="np-sub" id="npArtist">100% legal open-API full tracks & global radio</div></div>
       <div style="display:flex; flex-direction:column; align-items:flex-end; gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood Lock: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">FULL TRACK</span></div>
@@ -218,11 +313,14 @@
     <div class="progress-wrap" id="progressSection"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
     <div class="controls"><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Skip & Recalibrate</button><button class="ctrl-btn" id="pinStationBtn" style="display:none;" onclick="togglePinCurrentStation()">📌 Pin</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Lock Vibe</button></div>
   </section>
-  <section class="glass" id="lyricsCard">
-    <div class="row-between" style="margin-bottom:8px;"><strong style="font-size:14px;">Live Multi-Script Captions</strong><div class="lyrics-tabs"><button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button><button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button><button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button></div></div>
-    <div class="lyrics-box" id="lyricsBox"><div class="lyric-line active">Start a song to load synchronized lyrics in Original, Transliterated English, or Translated text.</div></div>
-  </section>
-  <section class="glass"><div class="row-between"><strong style="font-size:14px;" id="listHeading">Adaptive Full-Length Queue</strong><span class="small" id="listSub">Audius + Internet Archive + Radio</span></div><div id="itemsList"></div></section>
+
+  <nav class="bottom-nav">
+    <button class="nav-tab active" id="nav-radio" onclick="navigateToPage('radio')"><span class="nav-ico">🌍</span><span>Radio</span></button>
+    <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎵</span><span>Mood</span></button>
+    <button class="nav-tab" id="nav-vault" onclick="navigateToPage('vault')"><span class="nav-ico">🛡️</span><span>Vault</span></button>
+    <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">📐</span><span>Theme</span></button>
+  </nav>
+
 </div>
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
@@ -588,6 +686,40 @@
   }
   applyAppTheme(localStorage.getItem("radoi_theme") || "teal");
   renderPinnedBar();
+
+  function navigateToPage(pageId) {
+    document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
+    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
+    const targetPage = document.getElementById("page-" + pageId);
+    const targetNav = document.getElementById("nav-" + pageId);
+    if (targetPage) targetPage.classList.add("active");
+    if (targetNav) targetNav.classList.add("active");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    if (pageId === "radio") {
+      state.appMode = "radio";
+      document.getElementById("progressSection").style.display = "none";
+      document.getElementById("listHeading").textContent = "Live Global & Akashvani Radio";
+      if (!state.stations.length) {
+        const pinned = getPinnedStations();
+        if (pinned.length) { state.stations = pinned; renderList(); }
+      } else {
+        renderList();
+      }
+    } else if (pageId === "mood") {
+      state.appMode = "tracks";
+      document.getElementById("lyricsCard").style.display = "block";
+      document.getElementById("progressSection").style.display = "block";
+      const mirror = document.getElementById("moodTracksMirror");
+      if (mirror) mirror.innerHTML = document.getElementById("itemsList").innerHTML;
+    }
+  }
+  // Default to Radio mode on startup
+  state.appMode = "radio";
+  document.getElementById("progressSection").style.display = "none";
+  document.getElementById("listHeading").textContent = "Live Global & Akashvani Radio";
+  const initialPins = getPinnedStations();
+  if (initialPins.length) { state.stations = initialPins; renderList(); }
 </script>
 </body>
 </html>
