@@ -249,6 +249,12 @@
 
   body.theme-wireframe { background: rgba(10, 10, 10, 0.58) !important; }
   body.theme-wireframe .glass, body.theme-wireframe .pin-tile, body.theme-wireframe .slim-minibar, body.theme-wireframe .bottom-nav { background: rgba(10, 10, 10, 0.66) !important; backdrop-filter: blur(10px) !important; }
+
+  .pin-tile { position: relative; transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
+  .pin-tile.lp-selected { transform: scale(1.03); border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.28) !important; z-index: 5; }
+  .pin-tile.lp-target { border: 1.5px dashed rgba(45, 212, 191, 0.75) !important; opacity: 0.92; }
+  body.theme-wireframe .pin-tile.lp-selected { border: 2px solid #ffffff !important; box-shadow: 0 0 0 2px #ffffff !important; }
+  body.theme-wireframe .pin-tile.lp-target { border: 1.5px dashed #ffffff !important; }
 </style>
 </head>
 <body>
@@ -792,23 +798,67 @@
     state.stations = list;
     playStationAt(idx);
   }
-  function movePinnedStation(idx, dir, ev) {
-    if (ev) ev.stopPropagation();
+  let selectedPinMoveIdx = null, pinPressTimer = null, pinPressTriggered = false;
+
+  function reorderPinnedArray(fromIdx, toIdx) {
+    if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
     const list = getPinnedStations();
-    const target = idx + dir;
-    if (target < 0 || target >= list.length) return;
-    const tmp = list[idx];
-    list[idx] = list[target];
-    list[target] = tmp;
+    if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return;
+    const [moved] = list.splice(fromIdx, 1);
+    list.splice(toIdx, 0, moved);
+    selectedPinMoveIdx = null;
     savePinnedStations(list);
+    showToast(`Moved "${moved.name}" to slot #${toIdx + 1}`);
   }
+
+  function startPinTouch(idx) {
+    pinPressTriggered = false;
+    if (pinPressTimer) clearTimeout(pinPressTimer);
+    pinPressTimer = setTimeout(() => {
+      pinPressTriggered = true;
+      selectedPinMoveIdx = (selectedPinMoveIdx === idx) ? null : idx;
+      if (navigator.vibrate) navigator.vibrate(25);
+      renderPinnedBar();
+      if (selectedPinMoveIdx !== null) showToast("Drag to a tile or tap destination slot");
+    }, 380);
+  }
+
+  function cancelPinTouch() {
+    if (pinPressTimer) { clearTimeout(pinPressTimer); pinPressTimer = null; }
+  }
+
+  function handlePinTouchEnd(idx, ev) {
+    cancelPinTouch();
+    if (pinPressTriggered && ev && ev.changedTouches && ev.changedTouches.length) {
+      const t = ev.changedTouches[0];
+      const el = document.elementFromPoint(t.clientX, t.clientY);
+      const tile = el ? el.closest(".pin-tile[data-pin-idx]") : null;
+      if (tile) {
+        const dropIdx = parseInt(tile.getAttribute("data-pin-idx"), 10);
+        if (!isNaN(dropIdx) && dropIdx !== idx) { reorderPinnedArray(idx, dropIdx); return; }
+      }
+    }
+  }
+
+  function handlePinTileClick(idx) {
+    if (pinPressTriggered) { pinPressTriggered = false; return; }
+    if (selectedPinMoveIdx !== null) {
+      if (selectedPinMoveIdx === idx) { selectedPinMoveIdx = null; renderPinnedBar(); showToast("Move cancelled"); }
+      else reorderPinnedArray(selectedPinMoveIdx, idx);
+      return;
+    }
+    playPinnedStation(idx);
+  }
+
   function removePinnedStation(idx, ev) {
     if (ev) ev.stopPropagation();
+    selectedPinMoveIdx = null;
     const list = getPinnedStations();
     const removed = list.splice(idx, 1)[0];
     savePinnedStations(list);
     if (removed) showToast("Removed " + removed.name);
   }
+
   function renderPinnedBar() {
     const list = getPinnedStations();
     const wrap = document.getElementById("pinnedBarWrap");
@@ -817,7 +867,7 @@
     const emptyHint = document.getElementById("emptyPinsHint");
     if (!wrap || !container) return;
     wrap.style.display = "block";
-    countLabel.textContent = list.length + (list.length === 1 ? " channel" : " channels");
+    countLabel.textContent = selectedPinMoveIdx !== null ? "Tap destination slot" : list.length + (list.length === 1 ? " channel" : " channels");
     if (!list.length) {
       container.innerHTML = "";
       if (emptyHint) emptyHint.style.display = "block";
@@ -825,16 +875,14 @@
     }
     if (emptyHint) emptyHint.style.display = "none";
     container.innerHTML = list.map((s, i) => {
-      const leftBtn = i > 0 ? `<span title="Move Left" style="padding:2px 4px;" onclick="movePinnedStation(${i}, -1, event)">◀</span>` : `<span style="opacity:0.25;padding:2px 4px;">◀</span>`;
-      const rightBtn = i < list.length - 1 ? `<span title="Move Right" style="padding:2px 4px;" onclick="movePinnedStation(${i}, 1, event)">▶</span>` : `<span style="opacity:0.25;padding:2px 4px;">▶</span>`;
-      const repBtn = `<span title="Replace Preset" style="padding:2px 5px; font-weight:700;" onclick="startReplacePinnedSlot(${i}, event)">⇄</span>`;
-      const delBtn = `<span title="Remove Preset" style="padding:2px 5px; font-weight:700;" onclick="removePinnedStation(${i}, event)">✕</span>`;
-      return `<div class="pin-tile" onclick="playPinnedStation(${i})">
-        <div class="pin-tile-title">📌 ${s.name.replace(/</g, "&lt;")}</div>
-        <div class="pin-tile-actions"><div>${leftBtn}${rightBtn}</div><div>${repBtn}${delBtn}</div></div>
-      </div>`;
+      const cls = selectedPinMoveIdx === null ? "" : (selectedPinMoveIdx === i ? " lp-selected" : " lp-target");
+      const tag = selectedPinMoveIdx === i ? "✋ Moving..." : (selectedPinMoveIdx !== null ? "Drop here" : "Hold to move");
+      const rep = `<span title="Replace" style="padding:2px 6px;font-weight:700;" onclick="startReplacePinnedSlot(${i},event)">⇄</span>`;
+      const del = `<span title="Remove" style="padding:2px 6px;font-weight:700;" onclick="removePinnedStation(${i},event)">✕</span>`;
+      return `<div class="pin-tile${cls}" data-pin-idx="${i}" ontouchstart="startPinTouch(${i})" ontouchmove="cancelPinTouch()" ontouchend="handlePinTouchEnd(${i},event)" oncontextmenu="event.preventDefault();selectedPinMoveIdx=(selectedPinMoveIdx===${i}?null:${i});renderPinnedBar();" onclick="handlePinTileClick(${i})"><div class="pin-tile-title">📌 ${s.name.replace(/</g, "&lt;")}</div><div class="pin-tile-actions"><span style="font-size:10px;opacity:0.65;">${tag}</span><div>${rep}${del}</div></div></div>`;
     }).join("");
   }
+
 
 
 

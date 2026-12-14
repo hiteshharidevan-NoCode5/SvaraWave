@@ -224,6 +224,17 @@ jobs:
             sed -i 's|</style>|    <item name="android:windowIsTranslucent">true</item>\n        <item name="android:windowBackground">@android:color/transparent</item>\n    </style>|' "$STYLES"
           fi
 
+      - name: Make Adaptive App Icon Background Transparent
+        run: |
+          for xml in android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml; do
+            if [ -f "$xml" ]; then
+              python3 -c "import re; p='$xml'; txt=open(p).read(); txt=re.sub(r'(<background[^>]*android:drawable=\")[^\"]*(\")', r'\1@android:color/transparent\2', txt); open(p,'w').write(txt)"
+            fi
+          done
+          if [ -f "android/app/src/main/res/values/ic_launcher_background.xml" ]; then
+            sed -i 's|#[0-9A-Fa-f]\{6,8\}|#00000000|g' android/app/src/main/res/values/ic_launcher_background.xml
+          fi
+
       - name: Build Signed Release APK
         run: |
           cd android
