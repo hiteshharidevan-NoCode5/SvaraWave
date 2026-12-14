@@ -275,6 +275,10 @@
   <!-- PAGE 1: HOME / PINNED PRESETS GRID (NO-SCROLL FIT) -->
   <div id="page-radio" class="app-page active">
     <section class="glass" style="padding:10px 12px;">
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:6px; margin-bottom:8px;">
+        <button id="homeModeRadioBtn" class="mode-btn active" style="padding:7px; font-size:12px; font-weight:700;" onclick="setHomeStreamMode('radio')">📻 Live Radio</button>
+        <button id="homeModeOnDemandBtn" class="mode-btn" style="padding:7px; font-size:12px; font-weight:700;" onclick="setHomeStreamMode('tracks')">🎧 On-Demand</button>
+      </div>
       <div class="search-row">
         <input type="text" id="seedInput" placeholder="Search BBC, Vividh Bharati, Akashvani..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block'; }" />
         <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block';">Tune</button>
@@ -440,7 +444,7 @@
   <nav class="bottom-nav">
     <button class="nav-tab active" id="nav-radio" onclick="navigateToPage('radio')"><span class="nav-ico">📌</span><span>Home</span></button>
     <button class="nav-tab" id="nav-player" onclick="navigateToPage('player')"><span class="nav-ico">📻</span><span>Playing</span></button>
-    <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎵</span><span>Mood</span></button>
+    <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎧</span><span>On-Demand</span></button>
     <button class="nav-tab" id="nav-vault" onclick="navigateToPage('vault')"><span class="nav-ico">🛡️</span><span>Vault</span></button>
     <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">📐</span><span>Theme</span></button>
   </nav>
@@ -1072,5 +1076,22 @@
     if (urlEl) urlEl.value = "";
     document.getElementById("customStreamBox").style.display = "none";
     showToast("📌 Added & pinned " + name);
+  }
+
+  function setHomeStreamMode(mode) {
+    state.appMode = mode;
+    const rBtn = document.getElementById("homeModeRadioBtn");
+    const oBtn = document.getElementById("homeModeOnDemandBtn");
+    const inp = document.getElementById("seedInput");
+    if (rBtn && oBtn) {
+      rBtn.classList.toggle("active", mode === "radio");
+      oBtn.classList.toggle("active", mode === "tracks");
+    }
+    if (mode === "tracks") {
+      if (inp) inp.placeholder = "Search song, artist, ghazal, or mood...";
+      navigateToPage("mood");
+    } else {
+      if (inp) inp.placeholder = "Search BBC, Vividh Bharati, Akashvani...";
+    }
   }
 </script>
