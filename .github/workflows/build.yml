@@ -33,14 +33,32 @@ jobs:
           npx cap sync android
           sudo apt-get update && sudo apt-get install -y imagemagick
           RES="android/app/src/main/res"
-          # Remove XML adaptive icon overrides so Pixel uses our transparent PNG icons directly
-          rm -rf "$RES/mipmap-anydpi-v26" "$RES/drawable/ic_launcher_foreground.xml" "$RES/drawable-v24/ic_launcher_foreground.xml"
-          for pair in "mdpi 48" "hdpi 72" "xhdpi 96" "xxhdpi 144" "xxxhdpi 192"; do
+          # 1. Strip solid corner background color from www/icon.png so glyph has true alpha transparency
+          BG_COLOR=$(convert www/icon.png -format "%[pixel:p{0,0}]" info:)
+          convert www/icon.png -alpha set -fuzz 14% -fill none -draw "color 0,0 floodfill" /tmp/icon_clean.png
+          if [ ! -s /tmp/icon_clean.png ]; then cp www/icon.png /tmp/icon_clean.png; fi
+
+          # 2. Generate legacy raster PNGs + 108dp Adaptive Icon foregrounds (with safe-zone padding)
+          rm -rf "$RES/drawable/ic_launcher_foreground.xml" "$RES/drawable-v24/ic_launcher_foreground.xml"
+          for pair in "mdpi 48 108" "hdpi 72 162" "xhdpi 96 216" "xxhdpi 144 324" "xxxhdpi 192 432"; do
             set -- $pair
             mkdir -p "$RES/mipmap-$1"
-            convert www/icon.png -background none -gravity center -resize ${2}x${2} -extent ${2}x${2} "$RES/mipmap-$1/ic_launcher.png"
-            convert www/icon.png -background none -gravity center -resize ${2}x${2} -extent ${2}x${2} "$RES/mipmap-$1/ic_launcher_round.png"
+            convert /tmp/icon_clean.png -background none -gravity center -resize ${2}x${2} -extent ${2}x${2} "$RES/mipmap-$1/ic_launcher.png"
+            convert /tmp/icon_clean.png -background none -gravity center -resize ${2}x${2} -extent ${2}x${2} "$RES/mipmap-$1/ic_launcher_round.png"
+            INNER=$(( $3 * 64 / 100 ))
+            convert /tmp/icon_clean.png -background none -gravity center -resize ${INNER}x${INNER} -extent ${3}x${3} "$RES/mipmap-$1/ic_launcher_foreground.png"
           done
+
+          # 3. Create Adaptive Icon XMLs with @android:color/transparent background
+          mkdir -p "$RES/mipmap-anydpi-v26"
+          cat << 'XML' > "$RES/mipmap-anydpi-v26/ic_launcher.xml"
+<?xml version="1.0" encoding="utf-8"?>
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@android:color/transparent"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+</adaptive-icon>
+XML
+          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml" 
 
       - name: Configure Signing & Auto-Increment VersionCode
         env:
@@ -222,17 +240,6 @@ jobs:
           STYLES="android/app/src/main/res/values/styles.xml"
           if [ -f "$STYLES" ] && ! grep -q "windowIsTranslucent" "$STYLES"; then
             sed -i 's|</style>|    <item name="android:windowIsTranslucent">true</item>\n        <item name="android:windowBackground">@android:color/transparent</item>\n    </style>|' "$STYLES"
-          fi
-
-      - name: Make Adaptive App Icon Background Transparent
-        run: |
-          for xml in android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml; do
-            if [ -f "$xml" ]; then
-              python3 -c "import re; p='$xml'; txt=open(p).read(); txt=re.sub(r'(<background[^>]*android:drawable=\")[^\"]*(\")', r'\1@android:color/transparent\2', txt); open(p,'w').write(txt)"
-            fi
-          done
-          if [ -f "android/app/src/main/res/values/ic_launcher_background.xml" ]; then
-            sed -i 's|#[0-9A-Fa-f]\{6,8\}|#00000000|g' android/app/src/main/res/values/ic_launcher_background.xml
           fi
 
       - name: Build Signed Release APK
