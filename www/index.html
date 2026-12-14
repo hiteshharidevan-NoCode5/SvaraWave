@@ -236,6 +236,19 @@
   body.theme-wireframe .bottom-nav { background: #0a0a0a !important; border-top: 1.5px dashed #a3a3a3 !important; }
   body.theme-wireframe .nav-tab { color: #a3a3a3 !important; font-family: inherit !important; }
   body.theme-wireframe .nav-tab.active { color: #0a0a0a !important; background: #ffffff !important; }
+
+  /* Translucent Frosted Glass Wallpaper Pass-Through */
+  html, body { background: transparent !important; }
+  body { background: rgba(4, 21, 23, 0.52) !important; }
+  .glass { background: rgba(10, 34, 38, 0.62) !important; backdrop-filter: blur(18px) saturate(140%) !important; -webkit-backdrop-filter: blur(18px) saturate(140%) !important; }
+  .slim-minibar, .bottom-nav { background: rgba(6, 24, 28, 0.72) !important; backdrop-filter: blur(18px) !important; }
+
+  body.theme-light { background: rgba(241, 245, 249, 0.58) !important; }
+  body.theme-light .glass { background: rgba(255, 255, 255, 0.68) !important; backdrop-filter: blur(18px) !important; }
+  body.theme-light .slim-minibar, body.theme-light .bottom-nav { background: rgba(255, 255, 255, 0.78) !important; }
+
+  body.theme-wireframe { background: rgba(10, 10, 10, 0.58) !important; }
+  body.theme-wireframe .glass, body.theme-wireframe .pin-tile, body.theme-wireframe .slim-minibar, body.theme-wireframe .bottom-nav { background: rgba(10, 10, 10, 0.66) !important; backdrop-filter: blur(10px) !important; }
 </style>
 </head>
 <body>

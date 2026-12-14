@@ -189,8 +189,10 @@ jobs:
               public void onCreate(Bundle savedInstanceState) {
                   super.onCreate(savedInstanceState);
                   if (this.bridge != null && this.bridge.getWebView() != null) {
+                      this.bridge.getWebView().setBackgroundColor(android.graphics.Color.TRANSPARENT);
                       this.bridge.getWebView().addJavascriptInterface(new NativeAudioBridge(), "RADoiNativeAudio");
                   }
+                  getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
                   Intent svc = new Intent(this, MediaKeepAliveService.class);
                   if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
                       startForegroundService(svc);
@@ -214,6 +216,20 @@ jobs:
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' "$MANIFEST"
           sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />|g' "$MANIFEST"
           sed -i 's|</application>|    <service android:name=".MediaKeepAliveService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>|g' "$MANIFEST"
+
+      - name: Enable Translucent Android Window
+        run: |
+          STYLES="android/app/src/main/res/values/styles.xml"
+          if [ -f "$STYLES" ]; then
+            python3 -c '
+with open("android/app/src/main/res/values/styles.xml", "r") as f:
+    s = f.read()
+if "windowIsTranslucent" not in s:
+    s = s.replace("</style>", "    <item name=\"android:windowIsTranslucent\">true</item>\n        <item name=\"android:windowBackground\">@android:color/transparent</item>\n    </style>", 1)
+    with open("android/app/src/main/res/values/styles.xml", "w") as f:
+        f.write(s)
+'
+          fi
 
       - name: Build Signed Release APK
         run: |
