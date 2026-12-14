@@ -220,15 +220,8 @@ jobs:
       - name: Enable Translucent Android Window
         run: |
           STYLES="android/app/src/main/res/values/styles.xml"
-          if [ -f "$STYLES" ]; then
-            python3 -c '
-with open("android/app/src/main/res/values/styles.xml", "r") as f:
-    s = f.read()
-if "windowIsTranslucent" not in s:
-    s = s.replace("</style>", "    <item name=\"android:windowIsTranslucent\">true</item>\n        <item name=\"android:windowBackground\">@android:color/transparent</item>\n    </style>", 1)
-    with open("android/app/src/main/res/values/styles.xml", "w") as f:
-        f.write(s)
-'
+          if [ -f "$STYLES" ] && ! grep -q "windowIsTranslucent" "$STYLES"; then
+            sed -i 's|</style>|    <item name="android:windowIsTranslucent">true</item>\n        <item name="android:windowBackground">@android:color/transparent</item>\n    </style>|' "$STYLES"
           fi
 
       - name: Build Signed Release APK
