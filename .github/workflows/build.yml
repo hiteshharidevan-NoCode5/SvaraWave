@@ -51,14 +51,7 @@ jobs:
 
           # 3. Create Adaptive Icon XMLs with @android:color/transparent background
           mkdir -p "$RES/mipmap-anydpi-v26"
-          cat << 'XML' > "$RES/mipmap-anydpi-v26/ic_launcher.xml"
-<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@android:color/transparent"/>
-    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
-</adaptive-icon>
-XML
-          cp "$RES/mipmap-anydpi-v26/ic_launcher.xml" "$RES/mipmap-anydpi-v26/ic_launcher_round.xml" 
+          python3 -c 'xml = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<adaptive-icon xmlns:android=\"http://schemas.android.com/apk/res/android\">\n    <background android:drawable=\"@android:color/transparent\"/>\n    <foreground android:drawable=\"@mipmap/ic_launcher_foreground\"/>\n</adaptive-icon>\n"; open("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher.xml","w").write(xml); open("android/app/src/main/res/mipmap-anydpi-v26/ic_launcher_round.xml","w").write(xml)'
 
       - name: Configure Signing & Auto-Increment VersionCode
         env:
