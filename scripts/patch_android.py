@@ -59,6 +59,37 @@ if "7071" not in txt:
     idx = txt.rfind("}")
     txt = txt[:idx] + handler
 
+
+if "STREAM_MUSIC" not in txt:
+    bt_code = '''
+    @Override
+    public void onResume() {
+        super.onResume();
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+    }
+
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent event) {
+        if (event.getAction() == android.view.KeyEvent.ACTION_DOWN && this.bridge != null && this.bridge.getWebView() != null) {
+            int kc = event.getKeyCode();
+            if (kc == android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || kc == android.view.KeyEvent.KEYCODE_HEADSETHOOK) {
+                this.bridge.getWebView().evaluateJavascript("togglePlay && togglePlay()", null);
+                return true;
+            } else if (kc == android.view.KeyEvent.KEYCODE_MEDIA_NEXT) {
+                this.bridge.getWebView().evaluateJavascript("skipCurrent && skipCurrent()", null);
+                return true;
+            } else if (kc == android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS) {
+                this.bridge.getWebView().evaluateJavascript("prevChannelOrTrack && prevChannelOrTrack()", null);
+                return true;
+            }
+        }
+        return super.dispatchKeyEvent(event);
+    }
+}
+'''
+    idx = txt.rfind("}")
+    txt = txt[:idx] + bt_code
+
 with open(p, "w", encoding="utf-8") as f:
     f.write(txt)
 print("scripts/patch_android.py verified!")
