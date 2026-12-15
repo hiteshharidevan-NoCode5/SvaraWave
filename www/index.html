@@ -390,6 +390,40 @@
     touch-action: pan-y !important;
     padding-bottom: 92px !important;
   }
+
+  /* Clean Header Globally (Removes redundant Theme/Updates buttons from top header) */
+  header .pill-group { display: none !important; }
+  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
+
+  /* True Flex Height + Extra Bottom Clearance So Last Row Scrolls Above Mini-Player in Both Modes */
+  #page-radio, #page-mood {
+    display: none;
+    flex-direction: column;
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    overflow: hidden !important;
+  }
+  #page-radio.active, #page-mood.active {
+    display: flex !important;
+  }
+  #pinnedBarWrap, #radioResultsPane, #page-mood .fixed-pane-card {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    overflow: hidden !important;
+  }
+  #pinnedBarWrap .scroll-results-area,
+  #radioResultsPane .scroll-results-area,
+  #page-mood .scroll-results-area {
+    flex: 1 1 0 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-y !important;
+    padding-bottom: 135px !important;
+  }
 </style>
 </head>
 <body>
@@ -397,7 +431,7 @@
   <header class="glass">
     <div class="brand">
       <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.24</span></div>
+      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.25</span></div>
     </div>
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
@@ -526,7 +560,7 @@
     <button class="nav-tab active" id="nav-home" onclick="navigateToPage('home')"><span class="nav-ico">🔍</span><span>Search</span></button>
     <button class="nav-tab" id="nav-radio" onclick="openRadioScreenWithPins()"><span class="nav-ico">📻</span><span>Radio</span></button>
     <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎧</span><span>Songs</span></button>
-    <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">⚙️</span><span>More</span></button>
+    <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">⚙️</span><span>Settings</span></button>
   </nav>
 
 
