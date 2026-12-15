@@ -424,6 +424,69 @@
     touch-action: pan-y !important;
     padding-bottom: 135px !important;
   }
+
+  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
+  body { background: rgba(11, 26, 30, 0.84) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
+  body.theme-light { background: rgba(244, 247, 248, 0.88) !important; }
+  body.theme-wireframe { background: rgba(10, 12, 14, 0.86) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
+  body.theme-wireframe .glass { background: rgba(18, 20, 24, 0.78) !important; }
+  header .pill-group { display: none !important; }
+  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
+  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
+  .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .app-page.active { display: flex; flex-direction: column; }
+  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+  .search-capsule { box-sizing: border-box !important; width: 100% !important; max-width: 440px !important; border-radius: 32px !important; padding: 12px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; box-shadow: none !important; }
+  .capsule-input-row { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; box-sizing: border-box !important; }
+  .capsule-input-row input { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; border-radius: 999px !important; padding: 10px 12px !important; font-size: 14px !important; }
+  .capsule-go-btn { flex: 0 0 auto !important; border-radius: 999px !important; padding: 10px 14px !important; font-weight: 700 !important; white-space: nowrap; }
+  .mic-btn { border-radius: 999px !important; padding: 10px 12px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
+  .mic-btn.listening { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.25) !important; }
+  .choice-card-btn { width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 1.5px solid rgba(45, 212, 191, 0.45); background: rgba(13, 148, 136, 0.14); color: inherit; cursor: pointer; margin-bottom: 10px; }
+  body.theme-wireframe .choice-card-btn { border: 1.5px dashed #ffffff !important; background: rgba(255, 255, 255, 0.05) !important; }
+  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
+  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-top: 8px; padding-bottom: 95px !important; }
+  .cat-tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; flex-shrink: 0; }
+  .cat-tab-pill { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; cursor: pointer; }
+  .cat-tab-pill.active { background: #0d9488; border-color: #0d9488; color: #ffffff; }
+  body.theme-wireframe .cat-tab-pill.active { background: #ffffff !important; color: #0a0a0a !important; }
+  .paged-grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(76px, 1fr)); gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; user-select: none; transition: transform 0.16s ease, opacity 0.16s ease; }
+  .page-dots-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0 64px 0; flex-shrink: 0; }
+  .page-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); cursor: pointer; transition: transform 0.15s ease; }
+  .page-dot.active { background: #2dd4bf; transform: scale(1.3); }
+  body.theme-wireframe .page-dot.active { background: #ffffff !important; }
+  .slim-minibar { bottom: 62px !important; }
+
+  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
+  body { background: rgba(11, 26, 30, 0.84) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
+  body.theme-light { background: rgba(244, 247, 248, 0.88) !important; }
+  body.theme-wireframe { background: rgba(10, 12, 14, 0.86) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
+  body.theme-wireframe .glass { background: rgba(18, 20, 24, 0.78) !important; }
+  header .pill-group { display: none !important; }
+  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
+  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
+  .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .app-page.active { display: flex; flex-direction: column; }
+
+  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
+  .search-capsule { box-sizing: border-box !important; width: 100% !important; max-width: 440px !important; border-radius: 32px !important; padding: 12px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; }
+  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; }
+  .capsule-input-row { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
+  .capsule-input-row input { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; border-radius: 999px !important; padding: 10px 12px !important; font-size: 14px !important; }
+  .capsule-go-btn { flex: 0 0 auto !important; border-radius: 999px !important; padding: 10px 14px !important; font-weight: 700 !important; }
+  .mic-btn { border-radius: 999px !important; padding: 10px 12px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
+  .choice-card-btn { width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 1.5px solid rgba(45, 212, 191, 0.45); background: rgba(13, 148, 136, 0.14); color: inherit; cursor: pointer; margin-bottom: 10px; }
+  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
+  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; padding-bottom: 95px !important; }
+  .cat-tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; flex-shrink: 0; }
+  .cat-tab-pill { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: inherit; cursor: pointer; }
+  .cat-tab-pill.active { background: #0d9488; border-color: #0d9488; color: #ffffff; }
+  .paged-grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(76px, 1fr)); gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; user-select: none; transition: transform 0.16s ease, opacity 0.16s ease; }
+  .page-dots-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0 64px 0; flex-shrink: 0; }
+  .page-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.28); cursor: pointer; }
+  .page-dot.active { background: #2dd4bf; transform: scale(1.3); }
+  .slim-minibar { bottom: 62px !important; }
 </style>
 </head>
 <body>
@@ -431,7 +494,7 @@
   <header class="glass">
     <div class="brand">
       <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.26</span></div>
+      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.28</span></div>
     </div>
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
@@ -441,101 +504,43 @@
   </header>
   
   
-  <!-- PAGE 1: ULTRA-CLEAN UNIFIED SEARCH CAPSULE -->
-      <div id="page-home" class="app-page active">
-        <div class="capsule-landing">
-          <div class="glass search-capsule">
-            <div class="capsule-input-row">
-              <input type="text" id="capsuleSearchInput" placeholder="Search radio, artist, or song (e.g. Coldplay)..." onkeydown="if(event.key==='Enter') executeSmartSearch();" />
-              <button type="button" id="micBtnCapsule" class="badge-btn mic-btn" title="Voice Search" onclick="startVoiceSearch('capsuleSearchInput', this)">🎤</button>
-              <button class="primary-btn capsule-go-btn" onclick="executeSmartSearch()">Go</button>
-            </div>
-          </div>
-          <div style="width:100%; max-width:440px; margin-top:14px; flex:1; min-height:0; display:flex; flex-direction:column;">
-            <div class="row-between" style="margin-bottom:6px; padding:0 4px;">
-              <strong style="font-size:13px;">📌 Pinned Channels</strong>
-              <button class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="openRadioScreenWithPins()">Manage ›</button>
-            </div>
-            <div id="homePinnedMirror" class="pinned-grid" style="flex:1; min-height:0; overflow-y:auto; padding-bottom:95px;"></div>
-          </div>
-        </div>
-      </div>
-
-      <!-- PAGE 2A: RADIO LIST -->
-  <div id="page-radio" class="app-page">
-    <section class="glass" style="padding:10px 12px; flex-shrink:0;">
-      <div class="search-row">
-        <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
-        <input type="text" id="seedInput" placeholder="Search radio stations..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); showRadioTab('results'); }" /><button type="button" class="badge-btn mic-btn" title="Speak station" onclick="startVoiceSearch(\'seedInput\', this)">🎤</button>
-        <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); showRadioTab('results');">Find</button>
-      </div>
-      <div style="display:flex; gap:6px; margin-top:8px;">
-        <button id="radioTabResultsBtn" class="badge-btn active" style="flex:1; padding:6px;" onclick="showRadioTab('results')">📡 Search Results</button>
-        <button id="radioTabPinsBtn" class="badge-btn" style="flex:1; padding:6px;" onclick="showRadioTab('pins')">📌 Pinned Channels</button>
-      </div>
-    </section>
-    <section id="radioResultsPane" class="glass fixed-pane-card" style="padding:10px 12px;">
-      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;" id="listHeading">Live Radio Channels</strong><span class="small">Scroll list ↓</span></div>
-      <div id="itemsList" class="scroll-results-area"></div>
-    </section>
-    <section id="pinnedBarWrap" class="glass fixed-pane-card" style="display:none; padding:10px 12px;">
-      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;">📌 Pinned Channels</strong><button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="togglePinEditMode()">✏️ Edit Pins</button></div>
-      <div id="customStreamBox" style="display:none; flex-direction:column; gap:6px; margin:8px 0; padding:8px; border-radius:8px; border:1px dashed rgba(45,212,191,0.4); flex-shrink:0;">
-        <input type="text" id="customStationName" placeholder="Station Name" />
-        <div class="search-row"><input type="url" id="customStationUrl" placeholder="Stream URL..." /><button class="primary-btn" onclick="addCustomPinnedStation()">Pin</button></div>
-      </div>
-      <div class="scroll-results-area"><div id="pinnedChipsList" class="pinned-grid"></div><div id="emptyPinsHint" class="small" style="display:none; padding:14px 4px; text-align:center;">Search any station and tap <strong>📌 Pin</strong> to save it here.</div></div>
-      <span id="pinnedCountLabel" style="display:none;"></span>
-    </section>
-  </div>
-
-  <!-- PAGE 2B: ON-DEMAND SONGS -->
-  <div id="page-mood" class="app-page">
-    <section class="glass" style="padding:10px 12px; flex-shrink:0;">
-      <div class="search-row">
-        <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
-        <input type="text" id="moodSeedInput" placeholder="Search on-demand songs..." onkeydown="if(event.key==='Enter'){ document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit(); }" /><button type="button" class="badge-btn mic-btn" title="Speak lyrics or song" onclick="startVoiceSearch(\'moodSeedInput\', this)">🎤</button>
-        <button class="primary-btn" onclick="document.getElementById('seedInput').value=document.getElementById('moodSeedInput').value; state.appMode='tracks'; handleSeedSubmit();">Play</button>
-      </div>
-      <div class="chips" style="margin-top:6px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;">
-        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Ghazal Jagjit Singh', 'ghazal')">Ghazal</span>
-        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Ambient Chill Meditation', 'ambient')">Ambient</span>
-        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk</span>
-        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi</span>
-        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Jazz Piano Late Night', 'jazz')">Jazz</span>
-      </div>
-    </section>
-    <section class="glass fixed-pane-card" style="padding:10px 12px;">
-      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;" id="unifiedResultsHeading">📡 Live Radio & 🎧 On-Demand</strong><span class="small">Scroll songs ↓</span></div>
-      <div class="scroll-results-area">
-            <div id="dualLiveRadioBox" style="display:none; margin-bottom:12px;">
-              <div style="font-size:11px; font-weight:700; opacity:0.75; margin-bottom:6px; text-transform:uppercase;">📡 Live Radio / Concert Streams</div>
-              <div id="dualLiveRadioList"></div>
-            </div>
-            <div id="dualSongsLabel" style="display:none; font-size:11px; font-weight:700; opacity:0.75; margin-bottom:6px; text-transform:uppercase;">🎧 On-Demand Songs</div>
-            <div id="moodTracksMirror"></div>
-          </div>
-    </section>
-  </div>
-
-  <!-- NOW PLAYING -->
-  <div id="page-player" class="app-page">
-    <section class="glass full-np-card" id="swipePlayerCard" style="flex:1; min-height:0; overflow-y:auto;">
-      <div>
-        <div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex; gap:5px; align-items:center;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
-        <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px; line-height:1.25;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px; font-size:13px;">Swipe left or right to switch</div></div>
-      </div>
-      
-      <div class="swipe-hint">⇄ Swipe Left for Next • Swipe Right for Previous</div>
-      <div>
-        <div class="progress-wrap" id="progressSection" style="display:none; margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
-        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px;"><button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button></div>
-        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:8px;"><button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex; justify-content:center;" onclick="togglePinCurrentStation()">📌 Pin</button><button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button></div>
-      </div>
-    </section>
-  </div>
-
-  <!-- MORE -->
+  <!-- PAGE 1: SEARCH CAPSULE -->
+  <div id="page-home" class="app-page active"><div class="capsule-landing"><div class="glass search-capsule"><div class="capsule-input-row">
+    <input type="text" id="capsuleSearchInput" placeholder="Search FM radio, news, or songs..." onkeydown="if(event.key==='Enter') runPdfStep1Search();" />
+    <button type="button" id="micBtnCapsule" class="badge-btn mic-btn" onclick="startVoiceSearch('capsuleSearchInput', this)">🎤</button>
+    <button class="primary-btn capsule-go-btn" onclick="runPdfStep1Search()">Go</button>
+  </div></div></div></div>
+  <!-- PAGE 2: CHOICE CARDS -->
+  <div id="page-choices" class="app-page"><section class="glass" style="padding:12px;">
+    <div class="row-between" style="margin-bottom:10px;"><button class="badge-btn" onclick="navigateToPage('home')">← New Search</button><span class="small" id="choiceQueryBadge">Results</span></div>
+    <button class="choice-card-btn" onclick="openChoiceList('radio')"><div style="font-size:16px;font-weight:700;">📡 Radio Channels</div><div class="small" id="choiceRadioSummary" style="margin-top:4px;">Tap to view matching stations</div></button>
+    <button class="choice-card-btn" onclick="openChoiceList('songs')"><div style="font-size:16px;font-weight:700;">🎧 Songs</div><div class="small" id="choiceSongSummary" style="margin-top:4px;">Tap to view matching tracks</div></button>
+  </section></div>
+  <!-- PAGE 3: OPTIONS LIST -->
+  <div id="page-results" class="app-page"><section class="glass fixed-pane-card" style="padding:10px 12px;">
+    <div class="row-between" style="flex-shrink:0;"><button class="badge-btn" style="padding:4px 9px;" onclick="navigateToPage('choices')">← Back</button><strong style="font-size:13px;" id="resultsListTitle">Options</strong><select id="pinTargetCatSelect" style="padding:4px 8px;border-radius:8px;font-size:11px;max-width:120px;"></select></div>
+    <div id="unifiedOptionsList" class="scroll-results-area"></div>
+  </section></div>
+  <!-- PAGE 4: PINNED -->
+  <div id="page-pins" class="app-page"><section class="glass fixed-pane-card" style="padding:10px 12px;">
+    <div class="row-between" style="margin-bottom:6px;flex-shrink:0;"><strong style="font-size:14px;" id="pinnedPageHeader">📌 General • Page 1/1</strong>
+      <div style="display:flex;gap:5px;"><button class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="promptAddCategoryPage()">+ Category</button><button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="togglePagedPinEdit()">✏️ Edit</button></div>
+    </div>
+    <div id="catTabsBar" class="cat-tabs-bar"></div><div id="pagedTilesGrid" class="paged-grid-6"></div>
+    <div class="page-dots-bar"><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(-1)">◀ Prev</button><div id="pageDotsContainer" style="display:flex;gap:6px;align-items:center;"></div><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(1)">Next ▶</button></div>
+  </section></div>
+  <!-- PAGE 5: PLAYING -->
+  <div id="page-player" class="app-page"><section class="glass full-np-card" id="swipePlayerCard" style="flex:1;min-height:0;overflow-y:auto;">
+    <div><div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex;gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
+      <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px;font-size:13px;">Swipe left or right to switch</div></div>
+    </div>
+    <div class="swipe-hint">⇄ Swipe Left for Next • Swipe Right for Previous</div>
+    <div><div class="progress-wrap" id="progressSection" style="display:none;margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
+      <div class="controls" style="grid-template-columns:repeat(3,1fr);gap:8px;"><button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button></div>
+      <div class="controls" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"><button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex;justify-content:center;" onclick="pinCurrentToActiveCategory()">📌 Pin</button><button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button></div>
+    </div>
+  </section></div>
+  <!-- LAST PAGE: SETTINGS -->
   <div id="page-settings" class="app-page" style="overflow-y:auto;">
     <section class="glass"><strong style="font-size:15px;">🎨 Visual Theme</strong><div class="chips" style="margin-top:8px;"><span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Glass</span><span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span><span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe</span></div></section>
     <section class="glass"><strong style="font-size:15px;">⚡ Playback & Updates</strong><div class="pill-group" style="margin-top:8px;"><button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Play #1 Station on Open: Off</button><button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button></div></section>
@@ -557,13 +562,11 @@
     </div>
   </section>
   </div>
-
-  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')"><div style="min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:700;">📻 <span id="miniBarTitle">Tap to open Full Player</span></div><button class="badge-btn" style="padding:3px 10px;" onclick="event.stopPropagation(); togglePlay();">⏯</button></div>
-
-  <nav class="bottom-nav">
+  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')"><div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;">📻 <span id="miniBarTitle">Tap to open Full Player</span></div><button class="badge-btn" style="padding:3px 10px;" onclick="event.stopPropagation();togglePlay();">⏯</button></div>
+  <nav class="bottom-nav" style="grid-template-columns:repeat(4,1fr) !important;">
     <button class="nav-tab active" id="nav-home" onclick="navigateToPage('home')"><span class="nav-ico">🔍</span><span>Search</span></button>
-    <button class="nav-tab" id="nav-radio" onclick="openRadioScreenWithPins()"><span class="nav-ico">📻</span><span>Radio</span></button>
-    <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎧</span><span>Songs</span></button>
+    <button class="nav-tab" id="nav-pins" onclick="openPagedPinsScreen()"><span class="nav-ico">📌</span><span>Pinned</span></button>
+    <button class="nav-tab" id="nav-player" onclick="navigateToPage('player')"><span class="nav-ico">📻</span><span>Playing</span></button>
     <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">⚙️</span><span>Settings</span></button>
   </nav>
 
@@ -572,7 +575,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.8", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.28", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1493,4 +1496,90 @@
     }
     _origApplySpoken(targetId, spokenText);
   };
+
+  const TILES_PER_PAGE = 6;
+  let activePinCategory = "General", activePinSubPage = 0, pagedEditMode = false, cachedRadioHits = [], cachedSongHits = [];
+  function getCategoryList() {
+    let cats = []; try { cats = JSON.parse(localStorage.getItem("radoi_pin_categories") || "[]"); } catch(e) {}
+    if (!Array.isArray(cats) || !cats.length) cats = ["General", "News", "Music"];
+    getPinnedStations().forEach(p => { const c = (p.category || "General").trim(); if (c && !cats.includes(c)) cats.push(c); });
+    return cats;
+  }
+  function saveCategoryList(c) { localStorage.setItem("radoi_pin_categories", JSON.stringify(c)); }
+  function promptAddCategoryPage() {
+    const n = prompt("New category name:"); if (!n || !n.trim()) return;
+    const clean = n.trim(), cats = getCategoryList();
+    if (!cats.includes(clean)) { cats.push(clean); saveCategoryList(cats); }
+    activePinCategory = clean; activePinSubPage = 0; renderPagedPins();
+  }
+  function togglePagedPinEdit() { pagedEditMode = !pagedEditMode; const b = document.getElementById("toggleEditPinsBtn"); if (b) b.textContent = pagedEditMode ? "✓ Done" : "✏️ Edit"; renderPagedPins(); }
+  function changePinnedSubPage(d) {
+    const items = getPinnedStations().filter(p => (p.category || "General") === activePinCategory);
+    const tp = Math.max(1, Math.ceil(items.length / TILES_PER_PAGE));
+    activePinSubPage = (activePinSubPage + d + tp) % tp; renderPagedPins();
+  }
+  function openPagedPinsScreen() { navigateToPage("pins"); renderPagedPins(); }
+  function renderPagedPins() {
+    const cats = getCategoryList(); if (!cats.includes(activePinCategory)) activePinCategory = cats[0];
+    const sel = document.getElementById("pinTargetCatSelect");
+    if (sel) { sel.innerHTML = cats.map(c => `<option value="${c}"${c===activePinCategory?' selected':''}>📌 ${c}</option>`).join(""); sel.onchange = () => { activePinCategory = sel.value; }; }
+    const bar = document.getElementById("catTabsBar");
+    if (bar) bar.innerHTML = cats.map(c => `<button class="cat-tab-pill${c===activePinCategory?' active':''}" onclick="activePinCategory='${c.replace(/'/g,"\'")}';activePinSubPage=0;renderPagedPins();">${c} (${getPinnedStations().filter(p=>(p.category||"General")===c).length})</button>`).join("");
+    const catItems = getPinnedStations().map((item, globalIdx) => ({...item, globalIdx})).filter(p => (p.category || "General") === activePinCategory);
+    const tp = Math.max(1, Math.ceil(catItems.length / TILES_PER_PAGE));
+    if (activePinSubPage >= tp) activePinSubPage = tp - 1;
+    const slice = catItems.slice(activePinSubPage * TILES_PER_PAGE, (activePinSubPage + 1) * TILES_PER_PAGE);
+    const hdr = document.getElementById("pinnedPageHeader"); if (hdr) hdr.textContent = `📌 ${activePinCategory} • Page ${activePinSubPage+1}/${tp}`;
+    const grid = document.getElementById("pagedTilesGrid");
+    if (grid) grid.innerHTML = !slice.length ? `<div class="small" style="grid-column:1/-1;text-align:center;padding:24px;">No pins in <strong>${activePinCategory}</strong> yet.</div>` : slice.map(e => {
+      const sn = e.name.replace(/</g,"&lt;");
+      return !pagedEditMode ? `<div class="pin-tile" onclick="playPagedPinnedItem(${e.globalIdx})"><div class="pin-tile-title">${sn}</div><div class="pin-tile-sub"><span>${e.type==="song"?"🎧 Song":"📡 Radio"}</span><span>▶ Play</span></div></div>`
+        : `<div class="pin-tile"><div class="pin-tile-title">${sn}</div><div class="pin-tile-actions" style="margin-top:6px;"><button class="badge-btn" style="padding:2px 6px;font-size:10px;" onclick="movePinCategory(${e.globalIdx})">📁 Move</button><button class="badge-btn" style="padding:2px 6px;font-size:10px;" onclick="deletePagedPin(${e.globalIdx})">✕</button></div></div>`;
+    }).join("");
+    const dots = document.getElementById("pageDotsContainer");
+    if (dots) dots.innerHTML = Array.from({length: tp}, (_, i) => `<span class="page-dot${i===activePinSubPage?' active':''}" onclick="activePinSubPage=${i};renderPagedPins();"></span>`).join("");
+  }
+  function playPagedPinnedItem(idx) {
+    const list = getPinnedStations(), item = list[idx]; if (!item) return;
+    if (item.type === "song") playDirectSongTrack(item.name, item.artist || "On-Demand", item.url);
+    else { state.appMode = "radio"; state.stations = list.filter(x => x.type !== "song"); const r = state.stations.findIndex(x => x.url === item.url); _origPlayStationAt(r >= 0 ? r : 0); }
+    const m = document.getElementById("slimMiniBar"), mt = document.getElementById("miniBarTitle"); if (m && mt) { mt.textContent = item.name; m.classList.add("visible"); }
+  }
+  function deletePagedPin(idx) { const l = getPinnedStations(); l.splice(idx, 1); savePinnedStations(l); renderPagedPins(); }
+  function movePinCategory(idx) { const cats = getCategoryList(), l = getPinnedStations(), it = l[idx]; if (!it) return; it.category = cats[(cats.indexOf(it.category || "General") + 1) % cats.length]; savePinnedStations(l); renderPagedPins(); }
+  function pinItemToCategory(name, url, type, artist) {
+    const sel = document.getElementById("pinTargetCatSelect"), cat = (sel && sel.value) ? sel.value : activePinCategory, l = getPinnedStations();
+    if (l.some(x => x.url === url)) return showToast("Already pinned!");
+    l.push({name, url, type: type || "radio", artist: artist || "", category: cat}); savePinnedStations(l);
+    showToast(`Pinned to ${cat} (Page ${Math.ceil(l.filter(p=>(p.category||"General")===cat).length / TILES_PER_PAGE)})`);
+  }
+  function pinCurrentToActiveCategory() { if (currentActiveStation) pinItemToCategory(currentActiveStation.name, currentActiveStation.url, state.appMode==="tracks"?"song":"radio", currentActiveStation.country||""); }
+  async function runPdfStep1Search(oq) {
+    const inp = document.getElementById("capsuleSearchInput"), q = (oq !== undefined ? oq : (inp ? inp.value : "")).trim();
+    if (!q) return openPagedPinsScreen();
+    document.getElementById("choiceQueryBadge").textContent = 'Search: "' + q + '"';
+    cachedRadioHits = []; cachedSongHits = []; navigateToPage("choices");
+    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=20&hidebroken=true&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r=>r.json()).then(d => { cachedRadioHits = Array.isArray(d)?d:[]; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " radio channels found"; }).catch(()=>{});
+    fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r=>r.json()).then(j => { cachedSongHits = (j&&Array.isArray(j.data))?j.data.slice(0,20):[]; document.getElementById("choiceSongSummary").textContent = cachedSongHits.length + " songs found"; }).catch(()=>{});
+  }
+  function openChoiceList(kind) {
+    navigateToPage("results"); renderPagedPins();
+    const el = document.getElementById("unifiedOptionsList"), tl = document.getElementById("resultsListTitle");
+    if (kind === "radio") {
+      tl.textContent = "📡 Radio Channels";
+      el.innerHTML = cachedRadioHits.map(st => { const u=(st.url_resolved||st.url||"").replace(/'/g,"\'"), n=(st.name||"Radio").trim().replace(/</g,"&lt;").replace(/'/g,"\'"); return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;padding:9px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(45,212,191,0.3);"><div style="min-width:0;flex:1;" onclick="playDirectLiveStream('${n}','${u}')"><strong>📡 ${n}</strong><div class="small">${st.country||"Live"}</div></div><div style="display:flex;gap:5px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','radio','')">📌</button><button class="primary-btn" onclick="playDirectLiveStream('${n}','${u}')">▶</button></div></div>`; }).join("") || '<div class="small" style="padding:16px;">No stations found.</div>';
+    } else {
+      tl.textContent = "🎧 Songs";
+      el.innerHTML = cachedSongHits.map(tr => { const u=("https://discoveryprovider.audius.co/v1/tracks/"+tr.id+"/stream?app_name=RADoi").replace(/'/g,"\'"), n=(tr.title||"Track").trim().replace(/</g,"&lt;").replace(/'/g,"\'"), a=((tr.user&&tr.user.name)||"Artist").replace(/</g,"&lt;").replace(/'/g,"\'"); return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;padding:9px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(45,212,191,0.3);"><div style="min-width:0;flex:1;" onclick="playDirectSongTrack('${n}','${a}','${u}')"><strong>🎧 ${n}</strong><div class="small">${a}</div></div><div style="display:flex;gap:5px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','song','${a}')">📌</button><button class="primary-btn" onclick="playDirectSongTrack('${n}','${a}','${u}')">▶</button></div></div>`; }).join("") || '<div class="small" style="padding:16px;">No songs found.</div>';
+    }
+  }
+  function playDirectLiveStream(n, u) { state.appMode="radio"; state.stations=[{name:n,url:u}]; _origPlayStationAt(0); }
+  function playDirectSongTrack(t, a, u) { state.appMode="tracks"; currentActiveStation={name:t,url:u,country:a}; document.getElementById("npTitle").textContent=t; document.getElementById("npArtist").textContent=a; audio.src=u; audio.play().catch(()=>{}); }
+  function handlePinnedPageSwipe(d) {
+    const cats = getCategoryList(), items = getPinnedStations().filter(p => (p.category||"General")===activePinCategory), tp = Math.max(1, Math.ceil(items.length / TILES_PER_PAGE));
+    if (tp > 1 && activePinSubPage + d >= 0 && activePinSubPage + d < tp) { activePinSubPage += d; renderPagedPins(); return; }
+    if (cats.length > 1) { activePinCategory = cats[(Math.max(0, cats.indexOf(activePinCategory)) + d + cats.length) % cats.length]; activePinSubPage = 0; renderPagedPins(); }
+  }
+  (function(){ const t=document.getElementById("page-pins"); if(!t)return; let sx=0,sy=0; t.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true}); t.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3) handlePinnedPageSwipe(dx<0?1:-1);},{passive:true}); })();
+  window.onNativeVoiceResult = function(id, txt) { const c=(txt||"").trim(); if(!c)return; const el=document.getElementById("capsuleSearchInput"); if(el)el.value=c; runPdfStep1Search(c); };
 </script>
