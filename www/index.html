@@ -269,7 +269,7 @@
   .pin-tile-sub { font-size: 11px; opacity: 0.78; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; }
 
   /* 3-Tab Simplified Bottom Nav */
-  .bottom-nav { grid-template-columns: repeat(3, 1fr) !important; }
+  .bottom-nav { grid-template-columns: repeat(4, 1fr) !important; }
 
   /* Optional Non-Blocking Novice Guide Card */
   .guide-card {
@@ -280,6 +280,24 @@
   }
   body.theme-light .guide-card { background: #f0fdfa !important; border-color: #0d9488 !important; }
   body.theme-wireframe .guide-card { background: #0a0a0a !important; border: 1.5px dashed #ffffff !important; }
+
+  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
+  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
+  .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
+  .app-page.active { display: flex; flex-direction: column; }
+  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .search-capsule { width: 100%; max-width: 440px; border-radius: 32px !important; padding: 14px 16px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
+  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; box-shadow: none !important; }
+  .capsule-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: rgba(0, 0, 0, 0.22); padding: 4px; border-radius: 999px; }
+  .capsule-pill-btn { border: none; border-radius: 999px; padding: 8px 10px; font-size: 13px; font-weight: 700; cursor: pointer; background: transparent; color: inherit; opacity: 0.72; }
+  .capsule-pill-btn.active { background: #0d9488; color: #ffffff; opacity: 1; }
+  body.theme-wireframe .capsule-pill-btn.active { background: #ffffff !important; color: #0a0a0a !important; }
+  .capsule-input-row { display: flex; align-items: center; gap: 8px; }
+  .capsule-input-row input { flex: 1; border-radius: 999px !important; padding: 11px 16px !important; font-size: 14px !important; }
+  .capsule-go-btn { border-radius: 999px !important; padding: 11px 18px !important; font-weight: 700 !important; white-space: nowrap; }
+  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
+  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-top: 8px; }
+  .slim-minibar { bottom: 62px !important; }
 </style>
 </head>
 <body>
@@ -297,163 +315,100 @@
   </header>
   
   
-  <!-- PAGE 1: SERVE-FIRST HOME / INSTANT PLAY GRID -->
-  <div id="page-radio" class="app-page active">
-    <!-- Optional Novice Guide Banner (Toggleable Off Anytime) -->
-    <section id="noviceGuideBanner" class="glass guide-card" style="display:none;">
-      <div class="row-between" style="margin-bottom:4px;">
-        <strong style="font-size:12px;" id="guideStepTitle">💡 Quick Guide (1/3)</strong>
-        <button class="badge-btn" style="padding:2px 7px; font-size:10px;" onclick="setNoviceGuideEnabled(false)">✕ Turn Off Guide</button>
-      </div>
-      <div id="guideStepBody" style="font-size:12px; line-height:1.4; opacity:0.92;">
-        Tap any station card below to start listening immediately.
-      </div>
-      <div class="row-between" style="margin-top:8px;">
-        <span class="small" style="font-size:10px;">Re-enable anytime in ⚙️ More</span>
-        <div style="display:flex; gap:6px;">
-          <button class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="nextGuideStep()">Next Tip →</button>
+  <!-- PAGE 1: SEARCH CAPSULE -->
+  <div id="page-home" class="app-page active">
+    <div class="capsule-landing">
+      <div class="glass search-capsule">
+        <div class="capsule-pills">
+          <button id="capRadioBtn" class="capsule-pill-btn active" onclick="selectCapsuleChoice('radio')">📻 Radio</button>
+          <button id="capSongBtn" class="capsule-pill-btn" onclick="selectCapsuleChoice('tracks')">🎧 On-Demand Song</button>
         </div>
+        <div class="capsule-input-row">
+          <input type="text" id="capsuleSearchInput" placeholder="Radio / on-demand song search..." onkeydown="if(event.key==='Enter') executeCapsuleSearch();" />
+          <button class="primary-btn capsule-go-btn" onclick="executeCapsuleSearch()">Go</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; margin-top:16px; flex-wrap:wrap; justify-content:center;">
+        <button class="badge-btn" onclick="openRadioScreenWithPins()">📌 Pinned Stations</button>
+        <button class="badge-btn" onclick="selectCapsuleChoice('tracks'); executeCapsuleSearch('Ghazal Jagjit Singh');">🎵 Quick Songs</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- PAGE 2A: RADIO LIST -->
+  <div id="page-radio" class="app-page">
+    <section class="glass" style="padding:10px 12px; flex-shrink:0;">
+      <div class="search-row">
+        <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
+        <input type="text" id="seedInput" placeholder="Search radio stations..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); showRadioTab('results'); }" />
+        <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); showRadioTab('results');">Find</button>
+      </div>
+      <div style="display:flex; gap:6px; margin-top:8px;">
+        <button id="radioTabResultsBtn" class="badge-btn active" style="flex:1; padding:6px;" onclick="showRadioTab('results')">📡 Search Results</button>
+        <button id="radioTabPinsBtn" class="badge-btn" style="flex:1; padding:6px;" onclick="showRadioTab('pins')">📌 Pinned Channels</button>
       </div>
     </section>
-
-    <!-- Primary Pinned Stations (Served First, Zero Clutter) -->
-    <section class="glass" id="pinnedBarWrap" style="padding:10px 12px;">
-      <div class="row-between" style="margin-bottom:6px;">
-        <strong style="font-size:14px;">📻 Tap a Station to Play</strong>
-        <button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="togglePinEditMode()">✏️ Edit Pins</button>
+    <section id="radioResultsPane" class="glass fixed-pane-card" style="padding:10px 12px;">
+      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;" id="listHeading">Live Radio Channels</strong><span class="small">Scroll list ↓</span></div>
+      <div id="itemsList" class="scroll-results-area"></div>
+    </section>
+    <section id="pinnedBarWrap" class="glass fixed-pane-card" style="display:none; padding:10px 12px;">
+      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;">📌 Pinned Channels</strong><button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="togglePinEditMode()">✏️ Edit Pins</button></div>
+      <div id="customStreamBox" style="display:none; flex-direction:column; gap:6px; margin:8px 0; padding:8px; border-radius:8px; border:1px dashed rgba(45,212,191,0.4); flex-shrink:0;">
+        <input type="text" id="customStationName" placeholder="Station Name" />
+        <div class="search-row"><input type="url" id="customStationUrl" placeholder="Stream URL..." /><button class="primary-btn" onclick="addCustomPinnedStation()">Pin</button></div>
       </div>
-      <div id="customStreamBox" style="display:none; flex-direction:column; gap:6px; margin:8px 0; padding:8px; border-radius:8px; border:1px dashed rgba(45,212,191,0.4);">
-        <input type="text" id="customStationName" placeholder="Station Name (e.g., Vividh Bharati)" />
-        <div class="search-row">
-          <input type="url" id="customStationUrl" placeholder="Stream URL (.mp3, .aac, .m3u8)..." />
-          <button class="primary-btn" onclick="addCustomPinnedStation()">Pin</button>
-        </div>
-      </div>
-      <div id="pinnedChipsList" class="pinned-grid"></div>
-      <div id="emptyPinsHint" class="small" style="display:none; padding:14px 4px; text-align:center;">
-        Search any station below and tap <strong>📌 Pin</strong> to add it to your quick-play grid.
-      </div>
+      <div class="scroll-results-area"><div id="pinnedChipsList" class="pinned-grid"></div><div id="emptyPinsHint" class="small" style="display:none; padding:14px 4px; text-align:center;">Search any station and tap <strong>📌 Pin</strong> to save it here.</div></div>
       <span id="pinnedCountLabel" style="display:none;"></span>
     </section>
+  </div>
 
-    <!-- Clean Station Search -->
-    <section class="glass" style="padding:10px 12px;">
+  <!-- PAGE 2B: ON-DEMAND SONGS -->
+  <div id="page-mood" class="app-page">
+    <section class="glass" style="padding:10px 12px; flex-shrink:0;">
       <div class="search-row">
-        <input type="text" id="seedInput" placeholder="Find another station (BBC, Vividh Bharati, Jazz)..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block'; }" />
-        <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); document.getElementById('searchResultsDrawer').style.display='block';">Find</button>
+        <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
+        <input type="text" id="moodSeedInput" placeholder="Search on-demand songs..." onkeydown="if(event.key==='Enter'){ document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit(); }" />
+        <button class="primary-btn" onclick="document.getElementById('seedInput').value=document.getElementById('moodSeedInput').value; state.appMode='tracks'; handleSeedSubmit();">Play</button>
       </div>
       <div class="chips" style="margin-top:6px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;">
-        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('All India Radio')">🇮🇳 Akashvani</span>
-        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('BBC World Service')">🇬🇧 BBC</span>
-        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('Malayalam')">🌴 Malayalam</span>
-        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('Jazz')">🎷 Jazz</span>
-        <span class="chip" style="white-space:nowrap;" onclick="quickRadioChip('Classical')">🎻 Classical</span>
+        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Ghazal Jagjit Singh', 'ghazal')">Ghazal</span>
+        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Ambient Chill Meditation', 'ambient')">Ambient</span>
+        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk</span>
+        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi</span>
+        <span class="chip" style="white-space:nowrap;" onclick="state.appMode='tracks'; quickSeed('Jazz Piano Late Night', 'jazz')">Jazz</span>
       </div>
     </section>
-
-    <section id="searchResultsDrawer" class="glass" style="display:none; padding:10px 12px;">
-      <div class="row-between" style="margin-bottom:6px;">
-        <strong style="font-size:13px;" id="listHeading">Matching Stations</strong>
-        <button class="badge-btn" onclick="document.getElementById('searchResultsDrawer').style.display='none'">✕ Close</button>
-      </div>
-      <div id="itemsList" style="max-height:240px; overflow-y:auto;"></div>
+    <section class="glass fixed-pane-card" style="padding:10px 12px;">
+      <div class="row-between" style="flex-shrink:0;"><strong style="font-size:13px;">🎧 On-Demand Songs</strong><span class="small">Scroll songs ↓</span></div>
+      <div id="moodTracksMirror" class="scroll-results-area"></div>
     </section>
   </div>
 
-  <!-- PAGE 2: FULL-PAGE NOW PLAYING WITH LEFT/RIGHT SWIPE & SLEEP TIMER -->
+  <!-- NOW PLAYING -->
   <div id="page-player" class="app-page">
-    <section class="glass full-np-card" id="swipePlayerCard">
+    <section class="glass full-np-card" id="swipePlayerCard" style="flex:1; min-height:0; overflow-y:auto;">
       <div>
-        <div class="row-between">
-          <span class="np-tag" id="npModeTag">READY • LIVE RADIO</span>
-          <div style="display:flex; gap:5px; align-items:center;">
-            <span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span>
-            <span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span>
-          </div>
-        </div>
-        <div style="margin-top:18px;">
-          <div class="np-title" id="npTitle" style="font-size:22px; line-height:1.25;">Select a Pinned Channel</div>
-          <div class="np-sub" id="npArtist" style="margin-top:6px; font-size:13px;">Tap any preset on Home or swipe left/right to switch channels</div>
-        </div>
+        <div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex; gap:5px; align-items:center;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
+        <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px; line-height:1.25;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px; font-size:13px;">Swipe left or right to switch</div></div>
       </div>
-
-      <div class="swipe-hint">⇄ Swipe Left for Next Channel • Swipe Right for Previous</div>
-
-      <div>
-        <div class="progress-wrap" id="progressSection" style="display:none; margin-bottom:12px;">
-          <div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div>
-          <div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div>
-        </div>
-
-        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px;">
-          <button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button>
-          <button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button>
-          <button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button>
-        </div>
-
-        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:8px;">
-          <button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex; justify-content:center;" onclick="togglePinCurrentStation()">📌 Pin</button>
-          <button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button>
-          <button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <!-- PAGE 3: MOOD QUEUE & MULTI-SCRIPT LYRICS -->
-  <div id="page-mood" class="app-page">
-    <section class="glass">
-      <div class="row-between" style="margin-bottom:8px;">
-        <strong style="font-size:14px;">🎵 Adaptive Mood Discovery</strong>
-        <span class="small">Full-Length Open Catalogs</span>
-      </div>
-      <div class="search-row">
-        <input type="text" id="moodSeedInput" placeholder="Song, artist, or mood..." onkeydown="if(event.key==='Enter'){document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit();}" />
-        <button class="primary-btn" onclick="document.getElementById('seedInput').value=document.getElementById('moodSeedInput').value; state.appMode='tracks'; handleSeedSubmit();">Scour</button>
-      </div>
-      <div class="chips" style="margin-top:8px;">
-        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Ghazal Jagjit Singh', 'ghazal')">Classic Ghazal</span>
-        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Ambient Chill Meditation', 'ambient')">Ambient Chill</span>
-        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Sufi Qawwali Instrumental', 'sufi')">Sufi & Folk</span>
-        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Lo-fi Beats Study', 'lofi')">Lo-Fi Beats</span>
-        <span class="chip" onclick="state.appMode='tracks'; quickSeed('Jazz Piano Late Night', 'jazz')">Late Night Jazz</span>
-      </div>
-    </section>
-    <section class="glass" id="lyricsCard">
+      <section class="glass" id="lyricsCard">
     <div class="row-between" style="margin-bottom:8px;"><strong style="font-size:14px;">Live Multi-Script Captions</strong><div class="lyrics-tabs"><button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button><button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button><button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button></div></div>
     <div class="lyrics-box" id="lyricsBox"><div class="lyric-line active">Start a song to load synchronized lyrics in Original, Transliterated English, or Translated text.</div></div>
   </section>
-    <section class="glass">
-      <div class="row-between"><strong style="font-size:14px;">Adaptive Track Queue</strong><span class="small">Audius + Internet Archive</span></div>
-      <div id="moodTracksMirror"></div>
+      <div class="swipe-hint">⇄ Swipe Left for Next • Swipe Right for Previous</div>
+      <div>
+        <div class="progress-wrap" id="progressSection" style="display:none; margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
+        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px;"><button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button></div>
+        <div class="controls" style="grid-template-columns: repeat(3, 1fr); gap:8px; margin-top:8px;"><button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex; justify-content:center;" onclick="togglePinCurrentStation()">📌 Pin</button><button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button></div>
+      </div>
     </section>
   </div>
 
-  <!-- PAGE 4: MORE (GUIDE TOGGLE, THEME & PRIVACY VAULT) -->
-  <div id="page-settings" class="app-page">
-    <section class="glass">
-      <strong style="font-size:15px;">💡 Help & Quick Guide</strong>
-      <p class="small" style="margin:6px 0 10px;">Show step-by-step tips on the Home screen for first-time listeners.</p>
-      <button class="primary-btn" id="guideSettingToggleBtn" onclick="setNoviceGuideEnabled(localStorage.getItem('radoi_guide_enabled') === '0')">💡 Quick Guide: On</button>
-    </section>
-
-    <section class="glass">
-      <strong style="font-size:15px;">🎨 Visual Theme</strong>
-      <div class="chips" style="margin-top:8px;">
-        <span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Glass</span>
-        <span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span>
-        <span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe</span>
-      </div>
-    </section>
-
-    <section class="glass">
-      <strong style="font-size:15px;">⚡ Playback & Updates</strong>
-      <div class="pill-group" style="margin-top:8px;">
-        <button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Play #1 Station on Open: Off</button>
-        <button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button>
-      </div>
-    </section>
-
+  <!-- MORE -->
+  <div id="page-settings" class="app-page" style="overflow-y:auto;">
+    <section class="glass"><strong style="font-size:15px;">🎨 Visual Theme</strong><div class="chips" style="margin-top:8px;"><span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Glass</span><span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span><span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe</span></div></section>
+    <section class="glass"><strong style="font-size:15px;">⚡ Playback & Updates</strong><div class="pill-group" style="margin-top:8px;"><button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Play #1 Station on Open: Off</button><button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button></div></section>
     <section id="vaultDrawer" class="glass" style="display:block;">
     <div class="row-between"><strong>Privacy & Pro History Vault</strong><button class="badge-btn" onclick="toggleDrawer('vaultDrawer')">✕ Close</button></div>
     <p class="small"><strong>Default Mode: Incognito.</strong> Nothing is written to storage—closing the app erases all tracks immediately.</p>
@@ -473,17 +428,12 @@
   </section>
   </div>
 
-  <!-- SLIM MINI-BAR (OPENS FULL PLAYER ON TAP) -->
-  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')">
-    <div style="min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:700;">
-      📻 <span id="miniBarTitle">Tap to open Full Player</span>
-    </div>
-    <button class="badge-btn" style="padding:3px 10px;" onclick="event.stopPropagation(); togglePlay();">⏯</button>
-  </div>
+  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')"><div style="min-width:0; flex:1; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; font-size:12px; font-weight:700;">📻 <span id="miniBarTitle">Tap to open Full Player</span></div><button class="badge-btn" style="padding:3px 10px;" onclick="event.stopPropagation(); togglePlay();">⏯</button></div>
 
   <nav class="bottom-nav">
-    <button class="nav-tab active" id="nav-radio" onclick="navigateToPage('radio')"><span class="nav-ico">📻</span><span>Radio</span></button>
-    <button class="nav-tab" id="nav-mood" onclick="setHomeStreamMode('tracks')"><span class="nav-ico">🎧</span><span>On-Demand</span></button>
+    <button class="nav-tab active" id="nav-home" onclick="navigateToPage('home')"><span class="nav-ico">🔍</span><span>Search</span></button>
+    <button class="nav-tab" id="nav-radio" onclick="openRadioScreenWithPins()"><span class="nav-ico">📻</span><span>Radio</span></button>
+    <button class="nav-tab" id="nav-mood" onclick="navigateToPage('mood')"><span class="nav-ico">🎧</span><span>Songs</span></button>
     <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">⚙️</span><span>More</span></button>
   </nav>
 
@@ -1217,4 +1167,38 @@
   }
 
   renderNoviceGuide();
+
+  let capsuleMode = "radio";
+  function selectCapsuleChoice(mode) {
+    capsuleMode = mode; state.appMode = mode;
+    const rBtn = document.getElementById("capRadioBtn"), sBtn = document.getElementById("capSongBtn"), inp = document.getElementById("capsuleSearchInput");
+    if (rBtn) rBtn.classList.toggle("active", mode === "radio");
+    if (sBtn) sBtn.classList.toggle("active", mode === "tracks");
+    if (inp) { inp.placeholder = mode === "radio" ? "Radio search (BBC, Akashvani, Malayalam)..." : "On-demand song search (artist, mood, title)..."; inp.focus(); }
+  }
+  function showRadioTab(tab) {
+    const resPane = document.getElementById("radioResultsPane"), pinPane = document.getElementById("pinnedBarWrap");
+    const rBtn = document.getElementById("radioTabResultsBtn"), pBtn = document.getElementById("radioTabPinsBtn");
+    if (tab === "pins") {
+      if (resPane) resPane.style.display = "none"; if (pinPane) pinPane.style.display = "flex";
+      if (rBtn) rBtn.classList.remove("active"); if (pBtn) pBtn.classList.add("active"); renderPinnedBar();
+    } else {
+      if (pinPane) pinPane.style.display = "none"; if (resPane) resPane.style.display = "flex";
+      if (pBtn) pBtn.classList.remove("active"); if (rBtn) rBtn.classList.add("active");
+    }
+  }
+  function openRadioScreenWithPins() { state.appMode = "radio"; navigateToPage("radio"); showRadioTab("pins"); }
+  function executeCapsuleSearch(overrideQuery) {
+    const inp = document.getElementById("capsuleSearchInput");
+    const q = (overrideQuery !== undefined ? overrideQuery : (inp ? inp.value : "")).trim();
+    if (capsuleMode === "radio") {
+      state.appMode = "radio"; navigateToPage("radio");
+      if (q) { document.getElementById("seedInput").value = q; showRadioTab("results"); fetchRadioStations(q); }
+      else { showRadioTab("pins"); }
+    } else {
+      state.appMode = "tracks"; navigateToPage("mood");
+      const queryToRun = q || "Ghazal Jagjit Singh";
+      document.getElementById("moodSeedInput").value = queryToRun; document.getElementById("seedInput").value = queryToRun; handleSeedSubmit();
+    }
+  }
 </script>
