@@ -578,7 +578,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.29", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.30", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1562,7 +1562,7 @@
     if (!q) return openPagedPinsScreen();
     document.getElementById("choiceQueryBadge").textContent = 'Search: "' + q + '"';
     cachedRadioHits = []; cachedSongHits = []; navigateToPage("choices");
-    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=20&hidebroken=true&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r=>r.json()).then(d => { cachedRadioHits = Array.isArray(d)?d:[]; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " radio channels found"; }).catch(()=>{});
+    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=24&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r=>r.json()).then(d => { cachedRadioHits = Array.isArray(d)?d:[]; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " radio channels found"; }).catch(()=>{});
     fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r=>r.json()).then(j => { cachedSongHits = (j&&Array.isArray(j.data))?j.data.slice(0,20):[]; document.getElementById("choiceSongSummary").textContent = cachedSongHits.length + " songs found"; }).catch(()=>{});
   }
   function openChoiceList(kind) {
@@ -1688,4 +1688,42 @@
   playDirectLiveStream = function(n, u) { _origLive(n, u); syncBluetoothMediaSession(n, "Live Radio"); };
   const _origSong = playDirectSongTrack;
   playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
+
+  // --- v1.0.30 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
+  let liveStreamWatchdog = null;
+  playDirectLiveStream = function(name, url) {
+    if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
+    state.appMode = "radio";
+    // Load all cachedRadioHits into state.stations so Next/Prev & auto-skip work across search results
+    if (Array.isArray(cachedRadioHits) && cachedRadioHits.length > 0) {
+      state.stations = cachedRadioHits.map(st => ({
+        name: (st.name || "Live Radio").trim(),
+        url: st.url_resolved || st.url || "",
+        country: st.country || "Live FM",
+        tags: st.tags || "",
+        codec: st.codec || ""
+      })).filter(s => s.url);
+    } else {
+      state.stations = [{ name: name, url: url, country: "Live FM" }];
+    }
+    const idx = Math.max(0, state.stations.findIndex(s => s.url === url || s.name === name));
+    _origPlayStationAt(idx);
+    syncBluetoothMediaSession(name, "Live Radio");
+    const mini = document.getElementById("slimMiniBar"), miniTitle = document.getElementById("miniBarTitle");
+    if (mini && miniTitle) { miniTitle.textContent = name + " • Tuning..."; mini.classList.add("visible"); }
+
+    // If stream produces no audio within 6 seconds, try HTTPS upgrade or notify cleanly
+    liveStreamWatchdog = setTimeout(() => {
+      if (state.appMode === "radio" && audio && audio.paused && (!window.RADoiNativeAudio)) {
+        if (url.startsWith("http://")) {
+          const httpsUrl = "https://" + url.slice(7);
+          showToast("Retrying secure HTTPS stream...");
+          audio.src = httpsUrl;
+          audio.play().catch(() => showToast("Stream offline — swipe or tap Next"));
+        } else {
+          showToast("Stream silent/offline — tap Next ⏭");
+        }
+      }
+    }, 6000);
+  };
 </script>
