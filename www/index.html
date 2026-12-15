@@ -298,6 +298,15 @@
   .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
   .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-top: 8px; }
   .slim-minibar { bottom: 62px !important; }
+
+  .scroll-results-area {
+    padding-bottom: 68px !important;
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
+  }
+  .mic-btn { border-radius: 999px !important; padding: 10px 13px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
+  .mic-btn.listening { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.25) !important; animation: pulseMic 1s infinite; }
+  @keyframes pulseMic { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
 </style>
 </head>
 <body>
@@ -324,7 +333,7 @@
           <button id="capSongBtn" class="capsule-pill-btn" onclick="selectCapsuleChoice('tracks')">🎧 On-Demand Song</button>
         </div>
         <div class="capsule-input-row">
-          <input type="text" id="capsuleSearchInput" placeholder="Radio / on-demand song search..." onkeydown="if(event.key==='Enter') executeCapsuleSearch();" />
+          <input type="text" id="capsuleSearchInput" placeholder="Radio / on-demand song search..." onkeydown="if(event.key==='Enter') executeCapsuleSearch();" /><button type="button" id="micBtnCapsule" class="badge-btn mic-btn" title="Voice Search" onclick="startVoiceSearch(\'capsuleSearchInput\', this)">🎤</button>
           <button class="primary-btn capsule-go-btn" onclick="executeCapsuleSearch()">Go</button>
         </div>
       </div>
@@ -340,7 +349,7 @@
     <section class="glass" style="padding:10px 12px; flex-shrink:0;">
       <div class="search-row">
         <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
-        <input type="text" id="seedInput" placeholder="Search radio stations..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); showRadioTab('results'); }" />
+        <input type="text" id="seedInput" placeholder="Search radio stations..." onkeydown="if(event.key==='Enter'){ state.appMode='radio'; handleSeedSubmit(); showRadioTab('results'); }" /><button type="button" class="badge-btn mic-btn" title="Speak station" onclick="startVoiceSearch(\'seedInput\', this)">🎤</button>
         <button class="primary-btn" onclick="state.appMode='radio'; handleSeedSubmit(); showRadioTab('results');">Find</button>
       </div>
       <div style="display:flex; gap:6px; margin-top:8px;">
@@ -368,7 +377,7 @@
     <section class="glass" style="padding:10px 12px; flex-shrink:0;">
       <div class="search-row">
         <button class="badge-btn" style="padding:8px 10px;" onclick="navigateToPage('home')">←</button>
-        <input type="text" id="moodSeedInput" placeholder="Search on-demand songs..." onkeydown="if(event.key==='Enter'){ document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit(); }" />
+        <input type="text" id="moodSeedInput" placeholder="Search on-demand songs..." onkeydown="if(event.key==='Enter'){ document.getElementById('seedInput').value=this.value; state.appMode='tracks'; handleSeedSubmit(); }" /><button type="button" class="badge-btn mic-btn" title="Speak lyrics or song" onclick="startVoiceSearch(\'moodSeedInput\', this)">🎤</button>
         <button class="primary-btn" onclick="document.getElementById('seedInput').value=document.getElementById('moodSeedInput').value; state.appMode='tracks'; handleSeedSubmit();">Play</button>
       </div>
       <div class="chips" style="margin-top:6px; flex-wrap:nowrap; overflow-x:auto; padding-bottom:2px;">
@@ -1200,5 +1209,58 @@
       const queryToRun = q || "Ghazal Jagjit Singh";
       document.getElementById("moodSeedInput").value = queryToRun; document.getElementById("seedInput").value = queryToRun; handleSeedSubmit();
     }
+  }
+
+  let activeMicBtn = null;
+  function applySpokenQuery(targetId, spokenText) {
+    if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; }
+    const clean = (spokenText || "").trim();
+    if (!clean) return;
+    showToast('🎤 Heard: "' + clean + '"');
+    const el = document.getElementById(targetId);
+    if (el) el.value = clean;
+    if (targetId === "capsuleSearchInput") {
+      executeCapsuleSearch(clean);
+    } else if (targetId === "seedInput") {
+      state.appMode = "radio";
+      showRadioTab("results");
+      fetchRadioStations(clean);
+    } else if (targetId === "moodSeedInput") {
+      const mainSeed = document.getElementById("seedInput");
+      if (mainSeed) mainSeed.value = clean;
+      state.appMode = "tracks";
+      handleSeedSubmit();
+    }
+  }
+  window.onNativeVoiceResult = function(targetId, text) { applySpokenQuery(targetId, text); };
+  window.onNativeVoiceError = function(msg) {
+    if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; }
+    showToast(msg || "Could not capture speech");
+  };
+
+  function startVoiceSearch(targetId, btnEl) {
+    if (activeMicBtn) activeMicBtn.classList.remove("listening");
+    activeMicBtn = btnEl || null;
+    if (activeMicBtn) activeMicBtn.classList.add("listening");
+    if (window.RADoiVoiceSearch && typeof window.RADoiVoiceSearch.startVoice === "function") {
+      window.RADoiVoiceSearch.startVoice(targetId);
+      return;
+    }
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      if (activeMicBtn) activeMicBtn.classList.remove("listening");
+      return showToast("Voice search requires microphone permission");
+    }
+    const rec = new SR();
+    rec.lang = "en-IN";
+    rec.interimResults = false;
+    rec.maxAlternatives = 1;
+    rec.onresult = (e) => {
+      const text = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : "";
+      applySpokenQuery(targetId, text);
+    };
+    rec.onerror = () => window.onNativeVoiceError("Try speaking again");
+    rec.onend = () => { if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; } };
+    rec.start();
   }
 </script>

@@ -202,6 +202,24 @@ jobs:
                   if (this.bridge != null && this.bridge.getWebView() != null) {
                       this.bridge.getWebView().setBackgroundColor(android.graphics.Color.TRANSPARENT);
                       this.bridge.getWebView().addJavascriptInterface(new NativeAudioBridge(), "RADoiNativeAudio");
+                      this.bridge.getWebView().addJavascriptInterface(new Object() {
+                          @android.webkit.JavascriptInterface
+                          public void startVoice(final String targetId) {
+                              runOnUiThread(() -> {
+                                  try {
+                                      android.content.Intent intent = new android.content.Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+                                      intent.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+                                      intent.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, "Speak station name or song lyrics...");
+                                      getIntent().putExtra("voice_target_id", targetId);
+                                      startActivityForResult(intent, 7071);
+                                  } catch (Exception e) {
+                                      if (bridge != null && bridge.getWebView() != null) {
+                                          bridge.getWebView().evaluateJavascript("window.onNativeVoiceError && window.onNativeVoiceError('Voice service unavailable')", null);
+                                      }
+                                  }
+                              });
+                          }
+                      }, "RADoiVoiceSearch");
                   }
                   getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(android.graphics.Color.TRANSPARENT));
                   Intent svc = new Intent(this, MediaKeepAliveService.class);
@@ -225,8 +243,37 @@ jobs:
           JAVA
 
           sed -i 's/<application/<application android:usesCleartextTraffic="true"/g' "$MANIFEST"
-          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />|g' "$MANIFEST"
+          sed -i 's|<uses-permission android:name="android.permission.INTERNET" />|<uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.WAKE_LOCK" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />|g' "$MANIFEST"
           sed -i 's|</application>|    <service android:name=".MediaKeepAliveService" android:exported="false" android:foregroundServiceType="mediaPlayback" />\n    </application>|g' "$MANIFEST"
+
+      - name: Wire Native Voice Search Result Handler
+        run: |
+          MAIN_ACT=$(find android/app/src/main/java -name "MainActivity.java" | head -n 1)
+          if [ -f "$MAIN_ACT" ] && ! grep -q "7071" "$MAIN_ACT"; then
+            python3 -c '
+p = "'"$MAIN_ACT"'"
+txt = open(p).read()
+handler = """
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, android.content.Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == 7071 && resultCode == android.app.Activity.RESULT_OK && data != null) {
+            java.util.ArrayList<String> matches = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+            if (matches != null && !matches.isEmpty() && this.bridge != null && this.bridge.getWebView() != null) {
+                String spoken = matches.get(0).replace("\\", "\\\\").replace("\x27", "\\\x27").replace("\n", " ");
+                String tid = getIntent().getStringExtra("voice_target_id");
+                if (tid == null) tid = "capsuleSearchInput";
+                this.bridge.getWebView().evaluateJavascript("window.onNativeVoiceResult && window.onNativeVoiceResult(\x27" + tid + "\x27, \x27" + spoken + "\x27)", null);
+            }
+        }
+    }
+}"""
+idx = txt.rfind("}")
+txt = txt[:idx] + handler
+open(p, "w").write(txt)
+'
+          fi
 
       - name: Enable Translucent Android Window
         run: |
