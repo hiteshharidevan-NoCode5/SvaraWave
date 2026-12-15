@@ -285,7 +285,7 @@
   .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
   .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
   .app-page.active { display: flex; flex-direction: column; }
-  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 16px; }
+  .capsule-landing { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 4px 0 4px; overflow: hidden; }
   .search-capsule { width: 100%; max-width: 440px; border-radius: 32px !important; padding: 14px 16px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
   body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; box-shadow: none !important; }
   .capsule-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: rgba(0, 0, 0, 0.22); padding: 4px; border-radius: 999px; }
@@ -431,7 +431,7 @@
   <header class="glass">
     <div class="brand">
       <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.25</span></div>
+      <div><h1 id="appTitleHeading">RADoi</h1><span id="versionLabel">Radio Over Internet • v1.0.26</span></div>
     </div>
     <div class="top-actions">
       <button id="privacyBadge" class="badge-btn incognito" onclick="toggleDrawer('vaultDrawer')">🛡️ Incognito (RAM Only)</button>
@@ -450,6 +450,13 @@
               <button type="button" id="micBtnCapsule" class="badge-btn mic-btn" title="Voice Search" onclick="startVoiceSearch('capsuleSearchInput', this)">🎤</button>
               <button class="primary-btn capsule-go-btn" onclick="executeSmartSearch()">Go</button>
             </div>
+          </div>
+          <div style="width:100%; max-width:440px; margin-top:14px; flex:1; min-height:0; display:flex; flex-direction:column;">
+            <div class="row-between" style="margin-bottom:6px; padding:0 4px;">
+              <strong style="font-size:13px;">📌 Pinned Channels</strong>
+              <button class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="openRadioScreenWithPins()">Manage ›</button>
+            </div>
+            <div id="homePinnedMirror" class="pinned-grid" style="flex:1; min-height:0; overflow-y:auto; padding-bottom:95px;"></div>
           </div>
         </div>
       </div>
@@ -518,10 +525,7 @@
         <div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex; gap:5px; align-items:center;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
         <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px; line-height:1.25;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px; font-size:13px;">Swipe left or right to switch</div></div>
       </div>
-      <section class="glass" id="lyricsCard">
-    <div class="row-between" style="margin-bottom:8px;"><strong style="font-size:14px;">Live Multi-Script Captions</strong><div class="lyrics-tabs"><button class="ltab active" id="scriptOrig" onclick="setScriptMode('orig')">Original Script</button><button class="ltab" id="scriptRoman" onclick="setScriptMode('roman')">English Script (Transliterated)</button><button class="ltab" id="scriptTrans" onclick="setScriptMode('trans')">Translated Meaning</button></div></div>
-    <div class="lyrics-box" id="lyricsBox"><div class="lyric-line active">Start a song to load synchronized lyrics in Original, Transliterated English, or Translated text.</div></div>
-  </section>
+      
       <div class="swipe-hint">⇄ Swipe Left for Next • Swipe Right for Previous</div>
       <div>
         <div class="progress-wrap" id="progressSection" style="display:none; margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
@@ -536,7 +540,7 @@
     <section class="glass"><strong style="font-size:15px;">🎨 Visual Theme</strong><div class="chips" style="margin-top:8px;"><span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Glass</span><span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span><span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe</span></div></section>
     <section class="glass"><strong style="font-size:15px;">⚡ Playback & Updates</strong><div class="pill-group" style="margin-top:8px;"><button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Play #1 Station on Open: Off</button><button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button></div></section>
     <section id="vaultDrawer" class="glass" style="display:block;">
-    <div class="row-between"><strong>Privacy & Pro History Vault</strong><button class="badge-btn" onclick="toggleDrawer('vaultDrawer')">✕ Close</button></div>
+    <div class="row-between"><strong>Privacy & Pro History Vault</strong></div>
     <p class="small"><strong>Default Mode: Incognito.</strong> Nothing is written to storage—closing the app erases all tracks immediately.</p>
     <div class="pill-group">
       <button id="modeIncognitoBtn" class="ltab active" onclick="setStorageMode('incognito')">Incognito (No History)</button>
@@ -1021,6 +1025,16 @@
         <div class="pin-tile-actions"><span style="font-size:10px;opacity:0.75;">${tag}</span><div>${rep}${del}</div></div>
       </div>`;
     }).join("");
+    const homeMirror = document.getElementById("homePinnedMirror");
+    if (homeMirror) {
+      homeMirror.innerHTML = list.map((s, i) => {
+        const isPlaying = (state.appMode === "radio" && activeUrl && s.url === activeUrl);
+        return `<div class="pin-tile${isPlaying ? " is-playing" : ""}" onclick="playPinnedStationInstant(${i})">
+          <div class="pin-tile-title">${s.name.replace(/</g, "&lt;")}</div>
+          <div class="pin-tile-sub"><span>${isPlaying ? "🔊 Playing now" : "Tap to listen"}</span></div>
+        </div>`;
+      }).join("");
+    }
   }
 
   function playPinnedStationInstant(idx) {
