@@ -675,7 +675,7 @@
   <header class="glass">
     <div class="brand">
       <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-  </header>
+  <div style="margin-left:10px;"><strong style="font-size:17px;letter-spacing:0.5px;">RADoi</strong><div class="small" style="font-size:11px;opacity:0.8;">Radio Over Internet • v1.0.38</div></div></header>
   
   
   <!-- PAGE 1: SEARCH CAPSULE -->
@@ -773,956 +773,99 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.37", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
-  let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
-  const PRESET_LYRICS = {
-    "hazaaron": [
-      { t:0, orig:"हज़ारों ख़्वाहिशें ऐसी कि हर ख़्वाहिश पे दम निकले", roman:"Hazaaron khwaishein aisi ki har khwahish pe dam nikle", trans:"Thousands of desires, each worth dying for" },
-      { t:7, orig:"बहुत निकले मेरे अरमान लेकिन फिर भी कम निकले", roman:"Bahut nikle mere armaan lekin phir bhi kam nikle", trans:"Many of my yearnings were fulfilled, yet too few" }
-    ]
-  };
-  const audio = document.getElementById("audioEl"), toastEl = document.getElementById("toast");
-  function showToast(m) { toastEl.textContent=m; toastEl.classList.add("show"); clearTimeout(toastEl._t); toastEl._t=setTimeout(()=>toastEl.classList.remove("show"),2600); }
-  function toggleDrawer(id) { document.getElementById(id).classList.toggle("open"); }
-  fetch("https://api.audius.co").then(r=>r.json()).then(j=>{ if(j?.data?.[0]) state.audiusHost=j.data[0]; }).catch(()=>{});
+  const APP_VERSION = "1.0.38";
+  const TILES_PER_PAGE = 6, RESULTS_PER_PAGE = 4;
+  const audio = new Audio();
+  audio.crossOrigin = "anonymous";
+  const state = { appMode: "radio", stations: [] };
+  let currentActiveStation = null, streamGenId = 0, hudHideTimer = null;
+  let activePinCategory = "General", activePinSubPage = 0, pagedEditMode = false;
+  let cachedRadioHits = [], cachedSongHits = [], activeResultsKind = "radio", activeResultsPage = 0;
+  let songLoopMode = "off", stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
 
-  function setStorageMode(mode) {
-    state.storageMode = mode;
-    ["incognito","local","cloud"].forEach(m => document.getElementById("mode"+m[0].toUpperCase()+m.slice(1)+"Btn").classList.toggle("active", mode===m));
-    const badge = document.getElementById("privacyBadge"), proSec = document.getElementById("proHistorySection"), cloudBox = document.getElementById("cloudEmailBox");
-    if (mode==="incognito") { badge.textContent="🛡️ Incognito (RAM Only)"; badge.className="badge-btn incognito"; proSec.style.display="none"; cloudBox.style.display="none"; localStorage.removeItem("svarawave_vault"); showToast("Incognito active"); }
-    else { badge.textContent = mode==="local" ? "📱 Pro: Phone Vault" : "☁️ Pro: Email Sync"; badge.className="badge-btn pro-active"; proSec.style.display="flex"; cloudBox.style.display = mode==="cloud" ? "flex" : "none"; loadVault(); }
-  }
-  function linkEmailVault() { const e=document.getElementById("syncEmailInput").value.trim(); if(!e.includes("@")) return showToast("Enter valid email"); state.linkedEmail=e; localStorage.setItem("svarawave_email",e); document.getElementById("cloudSyncStatus").textContent="Linked to "+e; showToast("Vault linked"); }
-  function recordHistory(item) { if(state.storageMode==="incognito") return; state.history.unshift({...item,savedAt:new Date().toLocaleTimeString()}); state.history=state.history.slice(0,50); localStorage.setItem("svarawave_vault",JSON.stringify(state.history)); renderVault(); }
-  function loadVault() { try { state.history=JSON.parse(localStorage.getItem("svarawave_vault")||"[]"); const e=localStorage.getItem("svarawave_email")||""; if(e){state.linkedEmail=e;document.getElementById("syncEmailInput").value=e;} } catch(e){state.history=[];} renderVault(); }
-  function renderVault() { document.getElementById("savedCount").textContent=state.history.length; document.getElementById("savedHistoryList").innerHTML=state.history.map(h=>`<div class="list-item" onclick="quickSeed('${h.title.replace(/'/g,"")}','${h.tag||"soulful"}')"><div><div style="font-size:13px;font-weight:600;">${h.title}</div><div class="li-meta">${h.subtitle} • ${h.savedAt}</div></div><span class="small">Replay</span></div>`).join(""); }
-  function exportVault() { const a=document.createElement("a"); a.href=URL.createObjectURL(new Blob([JSON.stringify({email:state.linkedEmail,tracks:state.history,pinnedStations:getPinnedStations()},null,2)],{type:"application/json"})); a.download="RADoi-Vault-Backup.json"; a.click(); }
-  function clearVault() { state.history=[]; localStorage.removeItem("svarawave_vault"); renderVault(); showToast("Vault cleared"); }
-  function wipeSession() { audio.pause(); audio.src=""; state.queue=[]; state.stations=[]; state.currentIndex=-1; document.getElementById("npTitle").textContent="Session wiped clean"; document.getElementById("sourceBadge").style.display="none"; document.getElementById("itemsList").innerHTML=""; showToast("RAM wiped"); }
-
-  function switchAppMode(mode) {
-    state.appMode=mode;
-    document.getElementById("tabTrackMode").classList.toggle("active",mode==="tracks");
-    document.getElementById("tabRadioMode").classList.toggle("active",mode==="radio");
-    document.getElementById("lyricsCard").style.display=mode==="tracks"?"block":"none";
-    document.getElementById("progressSection").style.display=mode==="tracks"?"block":"none";
-    document.getElementById("listHeading").textContent=mode==="tracks"?"Adaptive Full-Length Queue":"Live Global Radio Stations (24/7)";
-    if(mode==="radio") fetchRadioStations(state.moodTag||state.seedQuery||"bollywood"); else if(state.queue.length) renderList();
-  }
-  function quickSeed(q,tag) { document.getElementById("seedInput").value=q; state.moodTag=tag; handleSeedSubmit(); }
-  async function handleSeedSubmit() { const q=document.getElementById("seedInput").value.trim(); if(!q) return showToast("Type a song or mood"); state.seedQuery=q; if(state.appMode==="tracks") await scourLegalFullTracks(q); else await fetchRadioStations(q); }
-
-  async function searchAudius(q) {
-    try {
-      const r=await fetch(`${state.audiusHost}/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=RADoi`);
-      const j=await r.json();
-      return (j.data||[]).filter(t=>t.id&&t.is_streamable!==false).slice(0,10).map((t,i)=>({ title:t.title, artist:t.user?.name||"Independent Artist", album:t.mood||t.genre||"Audius Full Stream", url:`${state.audiusHost}/v1/tracks/${t.id}/stream?app_name=RADoi`, sourceLabel:"AUDIUS FULL", isFull:true, bpmEstimate:80+((i*15)%60), tag:state.moodTag }));
-    } catch(e){ return []; }
-  }
-  async function searchInternetArchive(q) {
-    try {
-      const r=await fetch(`https://archive.org/advancedsearch.php?q=(${encodeURIComponent(q)})+AND+mediatype:(audio)+AND+format:(MP3)&fl[]=identifier,title,creator&rows=5&output=json`);
-      const j=await r.json(), docs=j.response?.docs||[], tracks=[];
-      for(const d of docs.slice(0,3)) {
-        const mr=await fetch(`https://archive.org/metadata/${d.identifier}/files`), mj=await mr.json();
-        const mp3=(mj.result||[]).find(f=>f.name?.toLowerCase().endsWith(".mp3"));
-        if(mp3) tracks.push({ title:d.title||d.identifier, artist:Array.isArray(d.creator)?d.creator[0]:(d.creator||"Public Domain"), album:"Internet Archive", url:`https://archive.org/download/${d.identifier}/${encodeURIComponent(mp3.name)}`, sourceLabel:"ARCHIVE FULL", isFull:true, bpmEstimate:76, tag:state.moodTag });
-      }
-      return tracks;
-    } catch(e){ return []; }
-  }
-  async function searchItunesFallback(q) {
-    try {
-      const r=await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&media=music&limit=6`), d=await r.json();
-      return (d.results||[]).filter(x=>x.previewUrl).map((x,i)=>({ title:x.trackName, artist:x.artistName, album:x.collectionName||"Catalog", url:x.previewUrl, sourceLabel:"30s PREVIEW", isFull:false, bpmEstimate:85+((i*13)%55), tag:state.moodTag }));
-    } catch(e){ return []; }
-  }
-  async function scourLegalFullTracks(q) {
-    showToast("Scouring legal full-length catalogs...");
-    const [aud, arch] = await Promise.all([searchAudius(q), searchInternetArchive(q)]);
-    let combined = [...arch, ...aud];
-    if(combined.length < 4) combined = [...combined, ...(await searchItunesFallback(q))];
-    if(!combined.length) return showToast("No playable streams matched");
-    state.queue = combined; playTrackAt(0);
-  }
-  function playTrackAt(idx) {
-    if(idx<0||idx>=state.queue.length) return;
-    state.currentIndex=idx; state.trackStartTime=Date.now(); const t=state.queue[idx];
-    document.getElementById("npModeTag").textContent = state.storageMode==="incognito"?"OPEN STREAM • INCOGNITO":"OPEN STREAM • PRO VAULT";
-    document.getElementById("npTitle").textContent=t.title; document.getElementById("npArtist").textContent=`${t.artist} • ${t.album}`;
-    const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent=t.sourceLabel; sb.className=t.isFull?"source-pill":"source-pill preview";
-    if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative(); audio.src=t.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{document.getElementById("playPauseBtn").textContent="▶ Tap to Play";});
-    updatePinButtonState(); recordHistory({title:t.title,subtitle:t.artist,tag:t.tag}); loadLyricsForTrack(t); renderList();
-  }
-  async function fetchRadioStations(q) {
-    showToast("Tuning global & Akashvani stations...");
-    const cleanQ = q.trim();
-    const lowQ = cleanQ.toLowerCase();
-    let results = [];
-
-    // 1. Check daily-updated All India Radio (Akashvani) directory for Indian/AIR queries
-    const airKeywords = ["air", "all india", "akashvani", "vividh", "fm gold", "fm rainbow", "raagam", "hindi", "gujarati", "malayalam", "tamil", "news"];
-    if (airKeywords.some(k => lowQ.includes(k))) {
-      try {
-        const ar = await fetch("https://raw.githubusercontent.com/codito/akashvani/main/stations.json");
-        if (ar.ok) {
-          const aj = await ar.json();
-          const list = Array.isArray(aj) ? aj : (aj.stations || Object.values(aj));
-          const terms = lowQ.replace(/all india radio|akashvani|air/g, "").trim().split(/\s+/).filter(Boolean);
-          const matchedAir = list.filter(st => {
-            const url = st.stream_url || st.url || st.stream || "";
-            if (!url || !url.startsWith("http")) return false;
-            const hay = `${st.name || st.channel || ""} ${st.state || ""} ${st.language || ""}`.toLowerCase();
-            return terms.length === 0 || terms.every(t => hay.includes(t));
-          }).slice(0, 20).map(st => ({
-            name: (st.name || st.channel || "Akashvani Live").trim(),
-            country: "India (Akashvani)",
-            tags: [st.state, st.language, "AIR"].filter(Boolean).join(", "),
-            url: st.stream_url || st.url || st.stream
-          }));
-          results.push(...matchedAir);
-        }
-      } catch (e) {}
+  function showToast(msg) {
+    let t = document.getElementById("radoiToast");
+    if (!t) {
+      t = document.createElement("div"); t.id = "radoiToast";
+      t.style.cssText = "position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(15,23,26,0.92);color:#fff;padding:8px 16px;border-radius:999px;font-size:12px;z-index:9999;border:1px solid rgba(255,255,255,0.25);pointer-events:none;transition:opacity 0.2s;";
+      document.body.appendChild(t);
     }
+    t.textContent = msg; t.style.opacity = "1";
+    clearTimeout(t._tm); t._tm = setTimeout(() => { t.style.opacity = "0"; }, 2200);
+  }
 
-    // 2. Full-phrase Radio Browser search by BOTH station name and language/tag
-    const encodedFull = encodeURIComponent(cleanQ);
-    const encodedLang = encodeURIComponent(lowQ);
-    for (const host of ["de1.api.radio-browser.info", "at1.api.radio-browser.info", "nl1.api.radio-browser.info"]) {
-      try {
-        const [rName, rLang] = await Promise.all([
-          fetch(`https://${host}/json/stations/search?name=${encodedFull}&limit=20&hidebroken=true&order=clickcount&reverse=true`),
-          fetch(`https://${host}/json/stations/bylanguage/${encodedLang}?limit=20&hidebroken=true&order=clickcount&reverse=true`)
-        ]);
-        const jName = rName.ok ? await rName.json() : [];
-        const jLang = rLang.ok ? await rLang.json() : [];
-        const combined = [...(Array.isArray(jName) ? jName : []), ...(Array.isArray(jLang) ? jLang : [])];
-        if (combined.length) {
-          const rb = combined.filter(s => s.url_resolved && s.lastcheckok === 1).map(s => ({
-            name: s.name.trim(),
-            country: s.country || "Global",
-            tags: s.tags || "live",
-            url: s.url_resolved
-          }));
-          results.push(...rb);
-          break;
-        }
-      } catch (e) {}
-    }
+  function applyAppTheme(theme) {
+    localStorage.setItem("radoi_theme", theme);
+    document.body.classList.remove("theme-light", "theme-wireframe");
+    if (theme === "light") document.body.classList.add("theme-light");
+    else if (theme === "wireframe") document.body.classList.add("theme-wireframe");
+  }
+  applyAppTheme(localStorage.getItem("radoi_theme") || "wireframe");
 
-    // Deduplicate by URL
-    const seen = new Set();
-    state.stations = results.filter(s => {
-      if (!s.url || seen.has(s.url)) return false;
-      seen.add(s.url);
-      return true;
-    });
-
-    if (state.stations.length) playStationAt(0);
-    else showToast("No live stations matched");
+  function navigateToPage(pageKey) {
+    document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
+    const target = document.getElementById("page-" + pageKey);
+    if (target) target.classList.add("active");
+    document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+    const navMap = { home: "nav-home", choices: "nav-home", results: "nav-home", pins: "nav-pins", player: "nav-player", settings: "nav-settings" };
+    const navBtn = document.getElementById(navMap[pageKey] || "nav-home");
+    if (navBtn) navBtn.classList.add("active");
+    if (pageKey === "pins") renderPagedPins();
   }
-  
-  function playStationAt(idx) {
-    if(idx<0||idx>=state.stations.length) return; state.currentIndex=idx; const s=state.stations[idx];
-    document.getElementById("npModeTag").textContent="LIVE 24/7 FM"; document.getElementById("npTitle").textContent=s.name; document.getElementById("npArtist").textContent=`${s.country} • ${s.tags.slice(0,40)}`;
-    const sb=document.getElementById("sourceBadge"); sb.style.display="inline-block"; sb.textContent="24/7 LIVE FM"; sb.className="source-pill";
-    const isHls = (s.url || "").toLowerCase().includes(".m3u8");
-    if (isHls && window.RADoiNativeAudio) {
-      audio.pause(); audio.src = "";
-      window.RADoiNativeAudio.playUrl(s.url);
-      document.getElementById("playPauseBtn").textContent = "⏸ Pause";
-      updateMediaSession(s.name, s.country + " (HLS Live)", "RADoi");
-    } else {
-      if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative();
-      audio.src=s.url; audio.play().then(()=>{document.getElementById("playPauseBtn").textContent="⏸ Pause";}).catch(()=>{
-        if (window.RADoiNativeAudio) {
-          window.RADoiNativeAudio.playUrl(s.url);
-          document.getElementById("playPauseBtn").textContent="⏸ Pause";
-          updateMediaSession(s.name, s.country + " (Native Stream)", "RADoi");
-        } else {
-          showToast("Stream offline—try next station");
-        }
-      });
-    }
-    updatePinButtonState(); recordHistory({title:s.name,subtitle:s.country+" (Live FM)",tag:state.moodTag}); renderList();
-  }
-  function skipCurrent() {
-    if(state.appMode==="radio") return playStationAt((state.currentIndex+1)%Math.max(1,state.stations.length));
-    if(!state.queue.length) return;
-    const early=((Date.now()-state.trackStartTime)/1000)<8;
-    state.energyBias=early?Math.max(0.1,Math.min(0.9,state.energyBias>0.5?state.energyBias-0.25:state.energyBias+0.25)):state.energyBias;
-    showToast(early?"Early skip — shifting mood!":"Next track");
-    if(state.currentIndex+1<state.queue.length) playTrackAt(state.currentIndex+1); else scourLegalFullTracks(state.seedQuery+" acoustic");
-  }
-  function likeCurrent() { showToast("Mood reinforced ♥"); document.getElementById("moodScoreBadge").textContent="Mood Locked ♥"; }
-  function togglePlay() {
-    if (currentActiveStation && (currentActiveStation.url || "").toLowerCase().includes(".m3u8") && window.RADoiNativeAudio) {
-      const btn = document.getElementById("playPauseBtn");
-      if (btn.textContent.includes("Pause")) { window.RADoiNativeAudio.stopNative(); btn.textContent = "▶ Play"; }
-      else { window.RADoiNativeAudio.playUrl(currentActiveStation.url); btn.textContent = "⏸ Pause"; }
-      return;
-    }
-    if(!audio.src) return;
-    if(audio.paused){audio.play();document.getElementById("playPauseBtn").textContent="⏸ Pause";}else{audio.pause();document.getElementById("playPauseBtn").textContent="▶ Play";}
-  }
-  audio.addEventListener("ended",()=>{ if(state.appMode==="tracks"&&state.currentIndex+1<state.queue.length) playTrackAt(state.currentIndex+1); });
-  audio.addEventListener("timeupdate",()=>{ if(state.appMode!=="tracks"||!audio.duration) return; document.getElementById("barFill").style.width=((audio.currentTime/audio.duration)*100)+"%"; document.getElementById("curTime").textContent=fmtTime(audio.currentTime); document.getElementById("durTime").textContent=fmtTime(audio.duration); highlightLyricAt(audio.currentTime); });
-  function seekAudio(e) { if(!audio.duration) return; const r=e.currentTarget.getBoundingClientRect(); audio.currentTime=((e.clientX-r.left)/r.width)*audio.duration; }
-  function fmtTime(s) { if(!isFinite(s)) return "0:00"; return `${Math.floor(s/60)}:${Math.floor(s%60).toString().padStart(2,"0")}`; }
-
-  let activeLyrics=[];
-  async function loadLyricsForTrack(t) {
-    const k=Object.keys(PRESET_LYRICS).find(x=>t.title.toLowerCase().includes(x));
-    if(k){activeLyrics=PRESET_LYRICS[k];return renderLyrics();}
-    try {
-      const r=await fetch(`https://lrclib.net/api/get?track_name=${encodeURIComponent(t.title)}&artist_name=${encodeURIComponent(t.artist)}`);
-      if(r.ok){ const d=await r.json(), raw=d.syncedLyrics||d.plainLyrics||""; if(raw){activeLyrics=parseLRC(raw);return renderLyrics();} }
-    } catch(e){}
-    activeLyrics=[{t:0,orig:`♪ ${t.title} — ${t.artist}`,roman:`♪ ${t.title} — ${t.artist}`,trans:`Playing full stream: ${t.title}`}];
-    renderLyrics();
-  }
-  function parseLRC(txt) {
-    return txt.split("\n").filter(Boolean).slice(0,60).map((l,i)=>{ const m=l.match(/\[(\d+):(\d+\.\d+)\](.*)/), t=m?parseInt(m[1])*60+parseFloat(m[2]):i*5, s=(m?m[3]:l).trim()||"♪"; return {t,orig:s,roman:transliterateBasic(s),trans:`[EN] ${s}`}; });
-  }
-  function transliterateBasic(str) {
-    const map={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ए':'e','ऐ':'ai','ओ':'o','औ':'au','क':'ka','ख':'kha','ग':'ga','घ':'gha','च':'cha','छ':'chha','ज':'ja','झ':'jha','ट':'ta','ठ':'tha','ड':'da','ढ':'dha','त':'ta','थ':'tha','द':'da','ध':'dha','न':'na','प':'pa','फ':'pha','ब':'ba','भ':'bha','म':'ma','य':'ya','र':'ra','ल':'la','व':'va','श':'sha','ष':'sha','स':'sa','ह':'ha','ा':'a','ि':'i','ी':'ee','ु':'u','ू':'oo','े':'e','ै':'ai','ो':'o','ौ':'au','ं':'n','्':''};
-    return /[\u0900-\u097F]/.test(str)?str.split("").map(c=>map[c]!==undefined?map[c]:c).join(""):str;
-  }
-  function setScriptMode(m) { state.scriptMode=m; ["Orig","Roman","Trans"].forEach(x=>document.getElementById("script"+x).classList.toggle("active",m===x.toLowerCase())); renderLyrics(); }
-  function renderLyrics() { document.getElementById("lyricsBox").innerHTML=activeLyrics.map((l,i)=>`<div class="lyric-line ${i===0?"active":""}">${l[state.scriptMode]||l.orig}</div>`).join(""); }
-  function highlightLyricAt(sec) { let idx=0; for(let i=0;i<activeLyrics.length;i++) if(sec>=activeLyrics[i].t) idx=i; document.querySelectorAll(".lyric-line").forEach((el,i)=>el.classList.toggle("active",i===idx)); }
-  function renderList() {
-    const box=document.getElementById("itemsList");
-    box.innerHTML = state.appMode==="tracks"
-      ? state.queue.map((t,i)=>`<div class="list-item ${i===state.currentIndex?"current":""}" onclick="playTrackAt(${i})"><div><div style="font-size:13px;font-weight:600;">${t.title}</div><div class="li-meta">${t.artist} • ${t.sourceLabel}</div></div><span class="small">${i===state.currentIndex?"▶ Playing":"Play"}</span></div>`).join("")
-      : state.stations.map((s,i)=>`<div class="list-item ${i===state.currentIndex?"current":""}" onclick="playStationAt(${i})"><div><div style="font-size:13px;font-weight:600;">${s.name}</div><div class="li-meta">${s.country} • ${s.tags.slice(0,40)}</div></div><span class="small">${i===state.currentIndex?"📡 Live":"Tune"}</span></div>`).join("");
-  }
-  async function checkGitHubUpdate(manual=false) {
-    try {
-      const r=await fetch(`https://api.github.com/repos/${GITHUB_REPO}/releases/latest`); if(!r.ok) return manual&&showToast("Up to date ("+APP_VERSION+")");
-      const rel=await r.json(), tag=(rel.tag_name||"").replace(/^v/,""), apk=(rel.assets||[]).find(a=>a.name==="RADoi.apk");
-      if(tag&&tag!==APP_VERSION&&apk){ const b=document.getElementById("updateBtn"); b.textContent=`⬆ Install v${tag}`; b.classList.add("update-ready"); b.onclick=()=>window.open(apk.browser_download_url,"_blank"); if(manual) window.open(apk.browser_download_url,"_blank"); }
-      else if(manual) showToast("Up to date ("+APP_VERSION+")");
-    } catch(e){ if(manual) showToast("GitHub check failed"); }
-  }
-  setTimeout(()=>checkGitHubUpdate(false),2000);
-  function updateMediaSession(title, artist, album) {
-    if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: title || "RADoi", artist: artist || "Mood Radio", album: album || "RADoi" });
-    navigator.mediaSession.playbackState = "playing";
-    navigator.mediaSession.setActionHandler("play", () => { audio.play(); navigator.mediaSession.playbackState = "playing"; document.getElementById("playPauseBtn").textContent = "⏸ Pause"; });
-    navigator.mediaSession.setActionHandler("pause", () => { audio.pause(); navigator.mediaSession.playbackState = "paused"; document.getElementById("playPauseBtn").textContent = "▶ Play"; });
-    navigator.mediaSession.setActionHandler("nexttrack", () => skipCurrent());
-  }
-  audio.addEventListener("play", () => { updateMediaSession(document.getElementById("npTitle").textContent, document.getElementById("npArtist").textContent, "RADoi"); });
-  audio.addEventListener("pause", () => { if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused"; });
-
-  // --- Pinned Radio Stations ---
-  let currentActiveStation = null;
-  const DEFAULT_STARTER_PINS = [
-    { name: "BBC World Service", country: "United Kingdom", tags: "news, world", url: "https://stream.live.vc.bbcmedia.co.uk/bbc_world_service" },
-    { name: "NPR News", country: "United States", tags: "news, public radio", url: "https://npr-ice.streamguys1.com/live.mp3" },
-    { name: "Jazz24", country: "United States", tags: "jazz, instrumental", url: "https://live.wostreaming.net/direct/ppm-jazz24aac-ibc1" },
-    { name: "Classic FM", country: "United Kingdom", tags: "classical", url: "https://media-ice.musicradio.com/ClassicFMMP3" }
-  ];
-  let replacingPinIndex = null;
 
   function getPinnedStations() {
-    try {
-      const raw = localStorage.getItem("radoi_pinned_stations");
-      if (raw === null) {
-        localStorage.setItem("radoi_pinned_stations", JSON.stringify(DEFAULT_STARTER_PINS));
-        return [...DEFAULT_STARTER_PINS];
-      }
-      return JSON.parse(raw || "[]");
-    } catch (e) { return []; }
-  }
-
-  function savePinnedStations(list) {
-    localStorage.setItem("radoi_pinned_stations", JSON.stringify(list));
-    renderPinnedBar();
-    updatePinButtonState();
-  }
-  function isStationPinned(url) {
-    return getPinnedStations().some(s => s.url === url);
-  }
-  function updatePinButtonState() {
-    const btn = document.getElementById("pinStationBtn");
-    if (!btn) return;
-    if (state.appMode === "radio" && state.currentIndex >= 0 && state.stations[state.currentIndex]) {
-      currentActiveStation = state.stations[state.currentIndex];
-    } else if (state.appMode === "tracks") {
-      currentActiveStation = null;
+    for (const k of ["radoi_pinned_stations", "svarawave_pinned", "pinnedStations"]) {
+      try { const v = JSON.parse(localStorage.getItem(k) || "null"); if (Array.isArray(v) && v.length) return v; } catch (e) {}
     }
-    if (!currentActiveStation) {
-      btn.style.display = "none";
-      return;
-    }
-    btn.style.display = "inline-flex";
-    const pinned = isStationPinned(currentActiveStation.url);
-    btn.textContent = pinned ? "📌 Pinned" : "📌 Pin";
-    btn.style.borderColor = pinned ? "#2dd4bf" : "";
-    btn.style.color = pinned ? "#2dd4bf" : "";
+    try { return JSON.parse(localStorage.getItem("radoi_pinned_stations") || "[]"); } catch (e) { return []; }
   }
-  function togglePinCurrentStation() {
-    if (!currentActiveStation) return showToast("Play a live radio station first");
-    const list = getPinnedStations();
-    const idx = list.findIndex(s => s.url === currentActiveStation.url);
-    if (idx >= 0) {
-      list.splice(idx, 1);
-      savePinnedStations(list);
-      showToast("Removed " + currentActiveStation.name);
-    } else {
-      list.unshift({
-        name: currentActiveStation.name,
-        country: currentActiveStation.country || "Global",
-        tags: currentActiveStation.tags || "live",
-        url: currentActiveStation.url
-      });
-      savePinnedStations(list);
-      showToast("📌 Pinned " + currentActiveStation.name);
-    }
-  }
-  function startReplacePinnedSlot(idx, ev) {
-    if (ev) ev.stopPropagation();
-    const list = getPinnedStations();
-    const target = list[idx];
-    if (!target) return;
-    // If another live station is currently playing, offer direct replacement immediately
-    if (currentActiveStation && currentActiveStation.url !== target.url) {
-      list[idx] = {
-        name: currentActiveStation.name,
-        country: currentActiveStation.country || "Global",
-        tags: currentActiveStation.tags || "live",
-        url: currentActiveStation.url
-      };
-      savePinnedStations(list);
-      showToast(`Replaced "${target.name}" with "${currentActiveStation.name}"`);
-      return;
-    }
-    // Otherwise open search focused so the next tuned station replaces this slot
-    replacingPinIndex = idx;
-    const inp = document.getElementById("seedInput");
-    if (inp) {
-      inp.value = "";
-      inp.placeholder = `Search channel to replace "${target.name}"...`;
-      inp.focus();
-    }
-    showToast(`Search & tune a station to replace "${target.name}"`);
-  }
-  function playPinnedStation(idx) {
-    const list = getPinnedStations();
-    const s = list[idx];
-    if (!s) return;
-    state.appMode = "radio";
-    document.getElementById("lyricsCard").style.display = "none";
-    document.getElementById("progressSection").style.display = "none";
-    state.stations = list;
-    playStationAt(idx);
-  }
-  let selectedPinMoveIdx = null, pinPressTimer = null, pinPressTriggered = false;
+  function savePinnedStations(list) { localStorage.setItem("radoi_pinned_stations", JSON.stringify(list)); }
 
-  function reorderPinnedArray(fromIdx, toIdx) {
-    if (fromIdx === null || toIdx === null || fromIdx === toIdx) return;
-    const list = getPinnedStations();
-    if (fromIdx < 0 || fromIdx >= list.length || toIdx < 0 || toIdx >= list.length) return;
-    const [moved] = list.splice(fromIdx, 1);
-    list.splice(toIdx, 0, moved);
-    selectedPinMoveIdx = null;
-    savePinnedStations(list);
-    showToast(`Moved "${moved.name}" to slot #${toIdx + 1}`);
-  }
-
-  function startPinTouch(idx) {
-    pinPressTriggered = false;
-    if (pinPressTimer) clearTimeout(pinPressTimer);
-    pinPressTimer = setTimeout(() => {
-      pinPressTriggered = true;
-      selectedPinMoveIdx = (selectedPinMoveIdx === idx) ? null : idx;
-      if (navigator.vibrate) navigator.vibrate(25);
-      renderPinnedBar();
-      if (selectedPinMoveIdx !== null) showToast("Drag to a tile or tap destination slot");
-    }, 380);
-  }
-
-  function cancelPinTouch() {
-    if (pinPressTimer) { clearTimeout(pinPressTimer); pinPressTimer = null; }
-  }
-
-  function handlePinTouchEnd(idx, ev) {
-    cancelPinTouch();
-    if (pinPressTriggered && ev && ev.changedTouches && ev.changedTouches.length) {
-      const t = ev.changedTouches[0];
-      const el = document.elementFromPoint(t.clientX, t.clientY);
-      const tile = el ? el.closest(".pin-tile[data-pin-idx]") : null;
-      if (tile) {
-        const dropIdx = parseInt(tile.getAttribute("data-pin-idx"), 10);
-        if (!isNaN(dropIdx) && dropIdx !== idx) { reorderPinnedArray(idx, dropIdx); return; }
-      }
-    }
-  }
-
-  function handlePinTileClick(idx) {
-    if (pinPressTriggered) { pinPressTriggered = false; return; }
-    if (selectedPinMoveIdx !== null) {
-      if (selectedPinMoveIdx === idx) { selectedPinMoveIdx = null; renderPinnedBar(); showToast("Move cancelled"); }
-      else reorderPinnedArray(selectedPinMoveIdx, idx);
-      return;
-    }
-    playPinnedStation(idx);
-  }
-
-  function removePinnedStation(idx, ev) {
-    if (ev) ev.stopPropagation();
-    selectedPinMoveIdx = null;
-    const list = getPinnedStations();
-    const removed = list.splice(idx, 1)[0];
-    savePinnedStations(list);
-    if (removed) showToast("Removed " + removed.name);
-  }
-
-  let pinEditMode = false;
-
-  function togglePinEditMode() {
-    pinEditMode = !pinEditMode;
-    selectedPinMoveIdx = null;
-    const btn = document.getElementById("toggleEditPinsBtn");
-    const customBox = document.getElementById("customStreamBox");
-    if (btn) btn.textContent = pinEditMode ? "✓ Done Editing" : "✏️ Edit Pins";
-    if (customBox) customBox.style.display = pinEditMode ? "flex" : "none";
-    renderPinnedBar();
-  }
-
-  function renderPinnedBar() {
-    const list = getPinnedStations();
-    const wrap = document.getElementById("pinnedBarWrap");
-    const container = document.getElementById("pinnedChipsList");
-    const emptyHint = document.getElementById("emptyPinsHint");
-    if (!wrap || !container) return;
-    wrap.style.display = "flex";
-    if (!list.length) {
-      container.innerHTML = "";
-      if (emptyHint) emptyHint.style.display = "block";
-      return;
-    }
-    if (emptyHint) emptyHint.style.display = "none";
-    const activeUrl = currentActiveStation ? currentActiveStation.url : "";
-    container.innerHTML = list.map((s, i) => {
-      const isPlaying = (state.appMode === "radio" && activeUrl && s.url === activeUrl);
-      const cls = (isPlaying ? " is-playing" : "") + (selectedPinMoveIdx === null ? "" : (selectedPinMoveIdx === i ? " lp-selected" : " lp-target"));
-      if (!pinEditMode) {
-        const statusText = isPlaying ? "🔊 Playing now" : "Tap to listen";
-        return `<div class="pin-tile${cls}" onclick="playPinnedStationInstant(${i})">
-          <div class="pin-tile-title">${s.name.replace(/</g, "&lt;")}</div>
-          <div class="pin-tile-sub"><span>${statusText}</span>${isPlaying ? '<span style="font-weight:700;">Controls ›</span>' : ''}</div>
-        </div>`;
-      }
-      const tag = selectedPinMoveIdx === i ? "✋ Moving..." : (selectedPinMoveIdx !== null ? "Drop here" : "Hold to move");
-      const rep = `<span title="Replace" style="padding:2px 6px;font-weight:700;" onclick="startReplacePinnedSlot(${i},event)">⇄</span>`;
-      const del = `<span title="Remove" style="padding:2px 6px;font-weight:700;" onclick="removePinnedStation(${i},event)">✕</span>`;
-      return `<div class="pin-tile${cls}" data-pin-idx="${i}" ontouchstart="startPinTouch(${i})" ontouchmove="cancelPinTouch()" ontouchend="handlePinTouchEnd(${i},event)" oncontextmenu="event.preventDefault();selectedPinMoveIdx=(selectedPinMoveIdx===${i}?null:${i});renderPinnedBar();" onclick="handlePinTileClick(${i})">
-        <div class="pin-tile-title">📌 ${s.name.replace(/</g, "&lt;")}</div>
-        <div class="pin-tile-actions"><span style="font-size:10px;opacity:0.75;">${tag}</span><div>${rep}${del}</div></div>
-      </div>`;
-    }).join("");
-    const homeMirror = document.getElementById("homePinnedMirror");
-    if (homeMirror) {
-      homeMirror.innerHTML = list.map((s, i) => {
-        const isPlaying = (state.appMode === "radio" && activeUrl && s.url === activeUrl);
-        return `<div class="pin-tile${isPlaying ? " is-playing" : ""}" onclick="playPinnedStationInstant(${i})">
-          <div class="pin-tile-title">${s.name.replace(/</g, "&lt;")}</div>
-          <div class="pin-tile-sub"><span>${isPlaying ? "🔊 Playing now" : "Tap to listen"}</span></div>
-        </div>`;
-      }).join("");
-    }
-  }
-
-  function playPinnedStationInstant(idx) {
-    const list = getPinnedStations();
-    const s = list[idx];
-    if (!s) return;
-    // If already playing this exact station, open full player controls
-    if (currentActiveStation && currentActiveStation.url === s.url && state.appMode === "radio") {
-      navigateToPage("player");
-      return;
-    }
-    state.appMode = "radio";
-    document.getElementById("lyricsCard").style.display = "none";
-    document.getElementById("progressSection").style.display = "none";
-    state.stations = list;
-    _origPlayStationAt(idx);
-    renderPinnedBar();
-    const mini = document.getElementById("slimMiniBar");
-    const miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) {
-      miniTitle.textContent = s.name + " • Tap for Sleep Timer & Controls";
-      mini.classList.add("visible");
-    }
-  }
-
-
-
-
-
-  // --- Theme Switcher (Teal Dark / Light / Wireframe Monochrome) ---
-  const RADOI_THEMES = [
-    { id: "teal", label: "🌓 Theme: Teal", cls: "" },
-    { id: "light", label: "☀️ Theme: Light", cls: "theme-light" },
-    { id: "wireframe", label: "📐 Theme: Wire", cls: "theme-wireframe" }
-  ];
-  function applyAppTheme(themeId) {
-    const t = RADOI_THEMES.find(x => x.id === themeId) || RADOI_THEMES[0];
-    document.body.classList.remove("theme-light", "theme-wireframe");
-    if (t.cls) document.body.classList.add(t.cls);
-    const btn = document.getElementById("themeToggleBtn");
-    if (btn) btn.textContent = t.label;
-    localStorage.setItem("radoi_theme", t.id);
-  }
-  function cycleAppTheme() {
-    const cur = localStorage.getItem("radoi_theme") || "teal";
-    const nextIdx = (RADOI_THEMES.findIndex(x => x.id === cur) + 1) % RADOI_THEMES.length;
-    applyAppTheme(RADOI_THEMES[nextIdx].id);
-  }
-  applyAppTheme(localStorage.getItem("radoi_theme") || "teal");
-  renderPinnedBar();
-
-  function quickRadioChip(q) {
-    document.getElementById("seedInput").value = q;
-    state.appMode = "radio";
-    document.getElementById("searchResultsDrawer").style.display = "block";
-    fetchRadioStations(q);
-  }
-
-  function prevChannelOrTrack() {
-    if (state.appMode === "radio" && state.stations.length) {
-      const prev = (state.currentIndex - 1 + state.stations.length) % state.stations.length;
-      playStationAt(prev);
-    } else if (state.appMode === "tracks" && state.queue.length) {
-      const prev = (state.currentIndex - 1 + state.queue.length) % state.queue.length;
-      playTrackAt(prev);
-    }
-  }
-
-  // Swipe Left / Right on Full-Page Now Playing Card
-  (function initPlayerSwipe() {
-    const card = document.getElementById("swipePlayerCard");
-    if (!card) return;
-    let startX = 0, startY = 0;
-    card.addEventListener("touchstart", e => {
-      if (!e.touches || !e.touches.length) return;
-      startX = e.touches[0].clientX;
-      startY = e.touches[0].clientY;
-    }, { passive: true });
-    card.addEventListener("touchend", e => {
-      if (!e.changedTouches || !e.changedTouches.length) return;
-      const dx = e.changedTouches[0].clientX - startX;
-      const dy = e.changedTouches[0].clientY - startY;
-      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
-        if (dx < 0) { showToast("⏭ Next channel"); skipCurrent(); }
-        else { showToast("⏮ Previous channel"); prevChannelOrTrack(); }
-      }
-    }, { passive: true });
-  })();
-
-  // Sleep Timer (Off -> 15m -> 30m -> 60m)
-  let sleepTimerHandle = null;
-  const SLEEP_STEPS = [0, 15, 30, 60];
-  let sleepStepIdx = 0;
-  function cycleSleepTimer() {
-    if (sleepTimerHandle) { clearTimeout(sleepTimerHandle); sleepTimerHandle = null; }
-    sleepStepIdx = (sleepStepIdx + 1) % SLEEP_STEPS.length;
-    const mins = SLEEP_STEPS[sleepStepIdx];
-    const btn = document.getElementById("sleepTimerBtn");
-    if (!mins) {
-      if (btn) btn.textContent = "⏲ Sleep: Off";
-      showToast("Sleep timer off");
-      return;
-    }
-    if (btn) btn.textContent = `⏲ Sleep: ${mins}m`;
-    showToast(`Sleep timer set for ${mins} min`);
-    sleepTimerHandle = setTimeout(() => {
-      audio.pause();
-      if (window.RADoiNativeAudio) window.RADoiNativeAudio.stopNative();
-      document.getElementById("playPauseBtn").textContent = "▶ Play";
-      if (btn) btn.textContent = "⏲ Sleep: Off";
-      sleepStepIdx = 0;
-      showToast("⏲ Sleep timer stopped playback");
-    }, mins * 60 * 1000);
-  }
-
-  // Auto-Tune Top Pinned Channel on Launch
-  function toggleAutoPlayPin() {
-    const cur = localStorage.getItem("radoi_autoplay_pin") === "1";
-    const next = !cur;
-    localStorage.setItem("radoi_autoplay_pin", next ? "1" : "0");
-    updateAutoPlayPinLabel();
-    showToast(next ? "Will auto-tune #1 pin on launch" : "Auto-tune on launch disabled");
-  }
-  function updateAutoPlayPinLabel() {
-    const btn = document.getElementById("autoPlayPinBtn");
-    const on = localStorage.getItem("radoi_autoplay_pin") === "1";
-    if (btn) btn.textContent = on ? "▶ Auto-Tune #1 Pin: On" : "▶ Auto-Tune #1 Pin: Off";
-  }
-  updateAutoPlayPinLabel();
-
-  function navigateToPage(pageId) {
-    document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
-    document.querySelectorAll(".nav-tab").forEach(t => t.classList.remove("active"));
-    const targetPage = document.getElementById("page-" + pageId);
-    const targetNav = document.getElementById("nav-" + pageId);
-    if (targetPage) targetPage.classList.add("active");
-    if (targetNav) targetNav.classList.add("active");
-
-    const mini = document.getElementById("slimMiniBar");
-    const miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) {
-      const activeTitle = document.getElementById("npTitle").textContent;
-      miniTitle.textContent = activeTitle;
-      if (pageId !== "player" && activeTitle && activeTitle !== "Select a Pinned Channel") {
-        mini.classList.add("visible");
-      } else {
-        mini.classList.remove("visible");
-      }
-    }
-
-    if (pageId === "radio") {
-      state.appMode = "radio";
-      document.getElementById("progressSection").style.display = "none";
-      renderPinnedBar();
-    } else if (pageId === "mood") {
-      state.appMode = "tracks";
-      document.getElementById("lyricsCard").style.display = "block";
-      document.getElementById("progressSection").style.display = "block";
-      const mirror = document.getElementById("moodTracksMirror");
-      if (mirror) mirror.innerHTML = document.getElementById("itemsList").innerHTML;
-    } else if (pageId === "player") {
-      document.getElementById("progressSection").style.display = state.appMode === "tracks" ? "block" : "none";
-    }
-  }
-
-  // Open full-page Now Playing automatically whenever a station or track starts
-  const _origPlayStationAt = playStationAt;
-  playStationAt = function(idx) {
-    _origPlayStationAt(idx);
-    if (replacingPinIndex !== null && state.stations[idx]) {
-      const list = getPinnedStations();
-      const s = state.stations[idx];
-      if (replacingPinIndex >= 0 && replacingPinIndex < list.length) {
-        list[replacingPinIndex] = { name: s.name, country: s.country || "Global", tags: s.tags || "live", url: s.url };
-        savePinnedStations(list);
-        showToast("⇄ Replaced preset with " + s.name);
-      }
-      replacingPinIndex = null;
-      const inp = document.getElementById("seedInput");
-      if (inp) inp.placeholder = "Search BBC, Vividh Bharati, Akashvani...";
-    }
-    navigateToPage("player");
-  };
-  const _origPlayTrackAt = playTrackAt;
-  playTrackAt = function(idx) {
-    _origPlayTrackAt(idx);
-    navigateToPage("player");
-  };
-
-  // Startup initialization
-  state.appMode = "radio";
-  renderPinnedBar();
-  const initialPins = getPinnedStations();
-  if (initialPins.length) {
-    state.stations = initialPins;
-    if (localStorage.getItem("radoi_autoplay_pin") === "1") {
-      setTimeout(() => playPinnedStation(0), 400);
-    }
-  }
-
-  function addCustomPinnedStation() {
-    const nameEl = document.getElementById("customStationName");
-    const urlEl = document.getElementById("customStationUrl");
-    const name = (nameEl ? nameEl.value : "").trim();
-    const url = (urlEl ? urlEl.value : "").trim();
-    if (!name || !url.startsWith("http")) {
-      return showToast("Enter a valid station name and http/https stream URL");
-    }
-    const list = getPinnedStations();
-    list.unshift({ name, country: "Custom Stream", tags: "custom", url });
-    savePinnedStations(list);
-    if (nameEl) nameEl.value = "";
-    if (urlEl) urlEl.value = "";
-    document.getElementById("customStreamBox").style.display = "none";
-    showToast("📌 Added & pinned " + name);
-  }
-
-  function setHomeStreamMode(mode) {
-    state.appMode = mode;
-    const rBtn = document.getElementById("homeModeRadioBtn");
-    const oBtn = document.getElementById("homeModeOnDemandBtn");
-    const inp = document.getElementById("seedInput");
-    if (rBtn && oBtn) {
-      rBtn.classList.toggle("active", mode === "radio");
-      oBtn.classList.toggle("active", mode === "tracks");
-    }
-    if (mode === "tracks") {
-      if (inp) inp.placeholder = "Search song, artist, ghazal, or mood...";
-      navigateToPage("mood");
-    } else {
-      if (inp) inp.placeholder = "Search BBC, Vividh Bharati, Akashvani...";
-    }
-  }
-
-  // --- Optional Novice Guide (On by default for new users, 1-tap toggle off) ---
-  const GUIDE_STEPS = [
-    { title: "💡 Quick Guide (1/3) • Instant Radio", body: "Tap any station card below to start live radio right away. Tap the playing card again (or the bar at the bottom) for Sleep Timer & controls." },
-    { title: "💡 Quick Guide (2/3) • Search & On-Demand", body: "Use the search box to find any world or Akashvani station, or tap 🎧 On-Demand at the bottom for full-length songs with lyrics." },
-    { title: "💡 Quick Guide (3/3) • Customize Your Grid", body: "Tap ✏️ Edit Pins anytime to add custom stream URLs, swap channels, or hold-and-drag tiles into your favorite order." }
-  ];
-  let currentGuideStep = 0;
-
-  function renderNoviceGuide() {
-    const enabled = localStorage.getItem("radoi_guide_enabled") !== "0";
-    const banner = document.getElementById("noviceGuideBanner");
-    const settingBtn = document.getElementById("guideSettingToggleBtn");
-    if (settingBtn) {
-      settingBtn.textContent = enabled ? "💡 Quick Guide: On (Tap to Hide)" : "💡 Quick Guide: Off (Tap to Enable)";
-    }
-    if (!banner) return;
-    if (!enabled) {
-      banner.style.display = "none";
-      return;
-    }
-    banner.style.display = "block";
-    const step = GUIDE_STEPS[currentGuideStep % GUIDE_STEPS.length];
-    document.getElementById("guideStepTitle").textContent = step.title;
-    document.getElementById("guideStepBody").textContent = step.body;
-  }
-
-  function nextGuideStep() {
-    currentGuideStep = (currentGuideStep + 1) % GUIDE_STEPS.length;
-    renderNoviceGuide();
-  }
-
-  function setNoviceGuideEnabled(on) {
-    localStorage.setItem("radoi_guide_enabled", on ? "1" : "0");
-    renderNoviceGuide();
-    showToast(on ? "💡 Quick Guide enabled" : "Quick Guide hidden (re-enable in ⚙️ More)");
-  }
-
-  renderNoviceGuide();
-
-  let capsuleMode = "radio";
-  function selectCapsuleChoice(mode) {
-    capsuleMode = mode; state.appMode = mode;
-    const rBtn = document.getElementById("capRadioBtn"), sBtn = document.getElementById("capSongBtn"), inp = document.getElementById("capsuleSearchInput");
-    if (rBtn) rBtn.classList.toggle("active", mode === "radio");
-    if (sBtn) sBtn.classList.toggle("active", mode === "tracks");
-    if (inp) { inp.placeholder = mode === "radio" ? "Radio search (BBC, Akashvani, Malayalam)..." : "On-demand song search (artist, mood, title)..."; inp.focus(); }
-  }
-  function showRadioTab(tab) {
-    const resPane = document.getElementById("radioResultsPane"), pinPane = document.getElementById("pinnedBarWrap");
-    const rBtn = document.getElementById("radioTabResultsBtn"), pBtn = document.getElementById("radioTabPinsBtn");
-    if (tab === "pins") {
-      if (resPane) resPane.style.display = "none"; if (pinPane) pinPane.style.display = "flex";
-      if (rBtn) rBtn.classList.remove("active"); if (pBtn) pBtn.classList.add("active"); renderPinnedBar();
-    } else {
-      if (pinPane) pinPane.style.display = "none"; if (resPane) resPane.style.display = "flex";
-      if (pBtn) pBtn.classList.remove("active"); if (rBtn) rBtn.classList.add("active");
-    }
-  }
-  function openRadioScreenWithPins() { state.appMode = "radio"; navigateToPage("radio"); showRadioTab("pins"); }
-  function executeCapsuleSearch(overrideQuery) {
-    const inp = document.getElementById("capsuleSearchInput");
-    const q = (overrideQuery !== undefined ? overrideQuery : (inp ? inp.value : "")).trim();
-    if (capsuleMode === "radio") {
-      state.appMode = "radio"; navigateToPage("radio");
-      if (q) { document.getElementById("seedInput").value = q; showRadioTab("results"); fetchRadioStations(q); }
-      else { showRadioTab("pins"); }
-    } else {
-      state.appMode = "tracks"; navigateToPage("mood");
-      const queryToRun = q || "Ghazal Jagjit Singh";
-      document.getElementById("moodSeedInput").value = queryToRun; document.getElementById("seedInput").value = queryToRun; handleSeedSubmit();
-    }
-  }
-
-  let activeMicBtn = null;
-  function applySpokenQuery(targetId, spokenText) {
-    if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; }
-    const clean = (spokenText || "").trim();
-    if (!clean) return;
-    showToast('🎤 Heard: "' + clean + '"');
-    const el = document.getElementById(targetId);
-    if (el) el.value = clean;
-    if (targetId === "capsuleSearchInput") {
-      executeCapsuleSearch(clean);
-    } else if (targetId === "seedInput") {
-      state.appMode = "radio";
-      showRadioTab("results");
-      fetchRadioStations(clean);
-    } else if (targetId === "moodSeedInput") {
-      const mainSeed = document.getElementById("seedInput");
-      if (mainSeed) mainSeed.value = clean;
-      state.appMode = "tracks";
-      handleSeedSubmit();
-    }
-  }
-  window.onNativeVoiceResult = function(targetId, text) { applySpokenQuery(targetId, text); };
-  window.onNativeVoiceError = function(msg) {
-    if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; }
-    showToast(msg || "Could not capture speech");
-  };
-
-  function startVoiceSearch(targetId, btnEl) {
-    if (activeMicBtn) activeMicBtn.classList.remove("listening");
-    activeMicBtn = btnEl || null;
-    if (activeMicBtn) activeMicBtn.classList.add("listening");
-    if (window.RADoiVoiceSearch && typeof window.RADoiVoiceSearch.startVoice === "function") {
-      window.RADoiVoiceSearch.startVoice(targetId);
-      return;
-    }
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) {
-      if (activeMicBtn) activeMicBtn.classList.remove("listening");
-      return showToast("Voice search requires microphone permission");
-    }
-    const rec = new SR();
-    rec.lang = "en-IN";
-    rec.interimResults = false;
-    rec.maxAlternatives = 1;
-    rec.onresult = (e) => {
-      const text = e.results && e.results[0] && e.results[0][0] ? e.results[0][0].transcript : "";
-      applySpokenQuery(targetId, text);
-    };
-    rec.onerror = () => window.onNativeVoiceError("Try speaking again");
-    rec.onend = () => { if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; } };
-    rec.start();
-  }
-
-  // Toggle minimalist header class whenever on Home screen
-  const _origNavToPage = navigateToPage;
-  navigateToPage = function(pageId) {
-    _origNavToPage(pageId);
-    document.body.classList.toggle("on-home-page", pageId === "home");
-    if (pageId === "radio") {
-      const pinPane = document.getElementById("pinnedBarWrap");
-      if (pinPane && pinPane.style.display !== "none") pinPane.style.display = "flex";
-    }
-  };
-  document.body.classList.add("on-home-page");
-
-  // Smart Unified Search: Queries BOTH Live Radio & On-Demand Songs simultaneously
-  async function executeSmartSearch(overrideQuery) {
-    const inp = document.getElementById("capsuleSearchInput");
-    const q = (overrideQuery !== undefined ? overrideQuery : (inp ? inp.value : "")).trim();
-    if (!q) {
-      openRadioScreenWithPins();
-      return;
-    }
-
-    // Check if query matches a pinned station first
-    const pins = getPinnedStations();
-    const pinIdx = pins.findIndex(p => p.name.toLowerCase().includes(q.toLowerCase()));
-    if (pinIdx !== -1 && q.length >= 3 && !/song|track|album|live concert/i.test(q)) {
-      openRadioScreenWithPins();
-      playPinnedStationInstant(pinIdx);
-      return;
-    }
-
-    // Navigate to unified results screen and search BOTH Live Radio and On-Demand Songs in parallel
-    navigateToPage("mood");
-    const moodInp = document.getElementById("moodSeedInput");
-    const mainSeed = document.getElementById("seedInput");
-    if (moodInp) moodInp.value = q;
-    if (mainSeed) mainSeed.value = q;
-
-    const heading = document.getElementById("unifiedResultsHeading");
-    if (heading) heading.textContent = 'Results for "' + q + '"';
-
-    const liveBox = document.getElementById("dualLiveRadioBox");
-    const liveList = document.getElementById("dualLiveRadioList");
-    const songsLbl = document.getElementById("dualSongsLabel");
-    if (liveBox) liveBox.style.display = "none";
-    if (songsLbl) songsLbl.style.display = "block";
-
-    // 1. Trigger On-Demand Song search
-    state.appMode = "tracks";
-    handleSeedSubmit();
-
-    // 2. Simultaneously query RadioBrowser for matching Live Radio / Live Concert streams
-    try {
-      const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=8&hidebroken=true&order=clickcount&reverse=true&name=" + encodeURIComponent(q));
-      const stations = await res.json();
-      if (Array.isArray(stations) && stations.length > 0 && liveBox && liveList) {
-        liveBox.style.display = "block";
-        liveList.innerHTML = stations.slice(0, 5).map((st, idx) => {
-          const streamUrl = (st.url_resolved || st.url || "").replace(/'/g, "\'");
-          const stName = (st.name || "Live Stream").trim().replace(/</g, "&lt;").replace(/'/g, "\'");
-          return `<div class="item-row" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; margin-bottom:6px; border-radius:10px; border:1px solid rgba(45,212,191,0.3);">
-            <div style="min-width:0; flex:1; cursor:pointer;" onclick="playDirectLiveStream('${stName}', '${streamUrl}')">
-              <div style="font-weight:700; font-size:13px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">📡 ${stName}</div>
-              <div class="small">${(st.country || "Live Radio")} • ${(st.bitrate || 128)} kbps</div>
-            </div>
-            <button class="primary-btn" style="padding:5px 10px; font-size:11px; margin-left:8px;" onclick="playDirectLiveStream('${stName}', '${streamUrl}')">▶ Live</button>
-          </div>`;
-        }).join("");
-      }
-    } catch (e) {}
-  }
-
-  function playDirectLiveStream(name, url) {
-    state.appMode = "radio";
-    state.stations = [{ name: name, url: url }];
-    _origPlayStationAt(0);
-    const mini = document.getElementById("slimMiniBar");
-    const miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) {
-      miniTitle.textContent = name + " • Live Stream";
-      mini.classList.add("visible");
-    }
-  }
-
-  // Route voice search from capsule into executeSmartSearch
-  const _origApplySpoken = applySpokenQuery;
-  applySpokenQuery = function(targetId, spokenText) {
-    if (targetId === "capsuleSearchInput") {
-      if (activeMicBtn) { activeMicBtn.classList.remove("listening"); activeMicBtn = null; }
-      const clean = (spokenText || "").trim();
-      if (!clean) return;
-      showToast('🎤 Heard: "' + clean + '"');
-      const el = document.getElementById("capsuleSearchInput");
-      if (el) el.value = clean;
-      executeSmartSearch(clean);
-      return;
-    }
-    _origApplySpoken(targetId, spokenText);
-  };
-
-  const TILES_PER_PAGE = 6;
-  let activePinCategory = "General", activePinSubPage = 0, pagedEditMode = false, cachedRadioHits = [], cachedSongHits = [];
   function getCategoryList() {
-    let cats = []; try { cats = JSON.parse(localStorage.getItem("radoi_pin_categories") || "[]"); } catch(e) {}
+    let cats = [];
+    try { cats = JSON.parse(localStorage.getItem("radoi_pin_categories") || "[]"); } catch (e) {}
     if (!Array.isArray(cats) || !cats.length) cats = ["General", "News", "Music"];
     getPinnedStations().forEach(p => { const c = (p.category || "General").trim(); if (c && !cats.includes(c)) cats.push(c); });
     return cats;
   }
-  function saveCategoryList(c) { localStorage.setItem("radoi_pin_categories", JSON.stringify(c)); }
+  function saveCategoryList(cats) { localStorage.setItem("radoi_pin_categories", JSON.stringify(cats)); }
+  
+  function openPagedPinsScreen() { navigateToPage("pins"); }
   function promptAddCategoryPage() {
-    const n = prompt("New category name:"); if (!n || !n.trim()) return;
-    const clean = n.trim(), cats = getCategoryList();
-    if (!cats.includes(clean)) { cats.push(clean); saveCategoryList(cats); }
-    activePinCategory = clean; activePinSubPage = 0; renderPagedPins();
+    const n = prompt("New category page name:"); if (!n || !n.trim()) return;
+    const c = n.trim(), cats = getCategoryList();
+    if (!cats.includes(c)) { cats.push(c); saveCategoryList(cats); }
+    activePinCategory = c; activePinSubPage = 0; renderPagedPins();
   }
-  function togglePagedPinEdit() { pagedEditMode = !pagedEditMode; const b = document.getElementById("toggleEditPinsBtn"); if (b) b.textContent = pagedEditMode ? "✓ Done" : "✏️ Edit"; renderPagedPins(); }
+  function togglePagedPinEdit() {
+    pagedEditMode = !pagedEditMode;
+    const b = document.getElementById("toggleEditPinsBtn"); if (b) b.textContent = pagedEditMode ? "✓ Done" : "✏️ Edit";
+    renderPagedPins();
+  }
+  function moveActiveCategory(d) {
+    const cats = getCategoryList(), i = cats.indexOf(activePinCategory);
+    if (i < 0 || i + d < 0 || i + d >= cats.length) return;
+    [cats[i], cats[i + d]] = [cats[i + d], cats[i]]; saveCategoryList(cats); renderPagedPins();
+  }
+  function renameActiveCategory() {
+    const old = activePinCategory, nxt = prompt("Rename '" + old + "' to:", old);
+    if (!nxt || !nxt.trim() || nxt.trim() === old) return;
+    const c = nxt.trim(); saveCategoryList([...new Set(getCategoryList().map(x => x === old ? c : x))]);
+    const pins = getPinnedStations(); pins.forEach(p => { if ((p.category || "General") === old) p.category = c; });
+    savePinnedStations(pins); activePinCategory = c; renderPagedPins();
+  }
   function changePinnedSubPage(d) {
     const items = getPinnedStations().filter(p => (p.category || "General") === activePinCategory);
     const tp = Math.max(1, Math.ceil(items.length / TILES_PER_PAGE));
     activePinSubPage = (activePinSubPage + d + tp) % tp; renderPagedPins();
   }
-  function openPagedPinsScreen() { navigateToPage("pins"); renderPagedPins(); }
   function renderPagedPins() {
     const cats = getCategoryList(); if (!cats.includes(activePinCategory)) activePinCategory = cats[0];
     const sel = document.getElementById("pinTargetCatSelect");
-    if (sel) { sel.innerHTML = cats.map(c => `<option value="${c}"${c===activePinCategory?' selected':''}>📌 ${c}</option>`).join(""); sel.onchange = () => { activePinCategory = sel.value; }; }
+    if (sel) { sel.innerHTML = cats.map(c => `<option value="${c}"${c===activePinCategory?" selected":""}>📌 ${c}</option>`).join(""); sel.onchange = () => { activePinCategory = sel.value; }; }
+    const ctrl = document.getElementById("catEditControls"); if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
     const bar = document.getElementById("catTabsBar");
-    if (bar) bar.innerHTML = cats.map(c => `<button class="cat-tab-pill${c===activePinCategory?' active':''}" onclick="activePinCategory='${c.replace(/'/g,"\'")}';activePinSubPage=0;renderPagedPins();">${c} (${getPinnedStations().filter(p=>(p.category||"General")===c).length})</button>`).join("");
+    if (bar) bar.innerHTML = cats.map(c => `<button class="cat-tab-pill${c===activePinCategory?" active":""}" onclick="activePinCategory='${c.replace(/'/g,"\'")}';activePinSubPage=0;renderPagedPins();">${c} (${getPinnedStations().filter(p=>(p.category||"General")===c).length})</button>`).join("");
     const catItems = getPinnedStations().map((item, globalIdx) => ({...item, globalIdx})).filter(p => (p.category || "General") === activePinCategory);
     const tp = Math.max(1, Math.ceil(catItems.length / TILES_PER_PAGE));
     if (activePinSubPage >= tp) activePinSubPage = tp - 1;
@@ -1730,890 +873,120 @@
     const hdr = document.getElementById("pinnedPageHeader"); if (hdr) hdr.textContent = `📌 ${activePinCategory} • Page ${activePinSubPage+1}/${tp}`;
     const grid = document.getElementById("pagedTilesGrid");
     if (grid) grid.innerHTML = !slice.length ? `<div class="small" style="grid-column:1/-1;text-align:center;padding:24px;">No pins in <strong>${activePinCategory}</strong> yet.</div>` : slice.map(e => {
-      const sn = e.name.replace(/</g,"&lt;");
+      const sn = (e.name || "Station").replace(/</g, "&lt;");
       return !pagedEditMode ? `<div class="pin-tile" onclick="playPagedPinnedItem(${e.globalIdx})"><div class="pin-tile-title">${sn}</div><div class="pin-tile-sub"><span>${e.type==="song"?"🎧 Song":"📡 Radio"}</span><span>▶ Play</span></div></div>`
-        : `<div class="pin-tile"><div class="pin-tile-title">${sn}</div><div class="pin-tile-actions" style="margin-top:6px;"><button class="badge-btn" style="padding:2px 6px;font-size:10px;" onclick="movePinCategory(${e.globalIdx})">📁 Move</button><button class="badge-btn" style="padding:2px 6px;font-size:10px;" onclick="deletePagedPin(${e.globalIdx})">✕</button></div></div>`;
+        : `<div class="pin-tile"><div class="pin-tile-title">${sn}</div><div class="pin-tile-actions" style="margin-top:6px;"><button class="badge-btn" style="padding:4px 8px;font-size:11px;" onclick="movePinCategory(${e.globalIdx})">📁 Move</button><button class="badge-btn" style="padding:4px 8px;font-size:11px;" onclick="deletePagedPin(${e.globalIdx})">✕</button></div></div>`;
     }).join("");
     const dots = document.getElementById("pageDotsContainer");
-    if (dots) dots.innerHTML = Array.from({length: tp}, (_, i) => `<span class="page-dot${i===activePinSubPage?' active':''}" onclick="activePinSubPage=${i};renderPagedPins();"></span>`).join("");
+    if (dots) dots.innerHTML = Array.from({length: tp}, (_, i) => `<span class="page-dot${i===activePinSubPage?" active":""}" onclick="activePinSubPage=${i};renderPagedPins();"></span>`).join("");
   }
-  function playPagedPinnedItem(idx) {
-    const list = getPinnedStations(), item = list[idx]; if (!item) return;
-    if (item.type === "song") playDirectSongTrack(item.name, item.artist || "On-Demand", item.url);
-    else { state.appMode = "radio"; state.stations = list.filter(x => x.type !== "song"); const r = state.stations.findIndex(x => x.url === item.url); _origPlayStationAt(r >= 0 ? r : 0); }
-    const m = document.getElementById("slimMiniBar"), mt = document.getElementById("miniBarTitle"); if (m && mt) { mt.textContent = item.name; m.classList.add("visible"); }
-  }
-  function deletePagedPin(idx) { const l = getPinnedStations(); l.splice(idx, 1); savePinnedStations(l); renderPagedPins(); }
-  function movePinCategory(idx) { const cats = getCategoryList(), l = getPinnedStations(), it = l[idx]; if (!it) return; it.category = cats[(cats.indexOf(it.category || "General") + 1) % cats.length]; savePinnedStations(l); renderPagedPins(); }
+  function deletePagedPin(i) { const l = getPinnedStations(); l.splice(i, 1); savePinnedStations(l); renderPagedPins(); }
+  function movePinCategory(i) { const cats = getCategoryList(), l = getPinnedStations(), it = l[i]; if (!it) return; it.category = cats[(cats.indexOf(it.category || "General") + 1) % cats.length]; savePinnedStations(l); renderPagedPins(); }
   function pinItemToCategory(name, url, type, artist) {
     const sel = document.getElementById("pinTargetCatSelect"), cat = (sel && sel.value) ? sel.value : activePinCategory, l = getPinnedStations();
     if (l.some(x => x.url === url)) return showToast("Already pinned!");
-    l.push({name, url, type: type || "radio", artist: artist || "", category: cat}); savePinnedStations(l);
-    showToast(`Pinned to ${cat} (Page ${Math.ceil(l.filter(p=>(p.category||"General")===cat).length / TILES_PER_PAGE)})`);
+    l.push({ name, url, type: type || "radio", artist: artist || "", category: cat }); savePinnedStations(l); showToast("Pinned to " + cat);
   }
-  function pinCurrentToActiveCategory() { if (currentActiveStation) pinItemToCategory(currentActiveStation.name, currentActiveStation.url, state.appMode==="tracks"?"song":"radio", currentActiveStation.country||""); }
-  async function runPdfStep1Search(oq) {
-    const inp = document.getElementById("capsuleSearchInput"), q = (oq !== undefined ? oq : (inp ? inp.value : "")).trim();
-    if (!q) return openPagedPinsScreen();
-    document.getElementById("choiceQueryBadge").textContent = 'Search: "' + q + '"';
-    cachedRadioHits = []; cachedSongHits = []; navigateToPage("choices");
-    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=24&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r=>r.json()).then(d => { cachedRadioHits = Array.isArray(d)?d:[]; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " radio channels found"; }).catch(()=>{});
-    fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r=>r.json()).then(j => { cachedSongHits = (j&&Array.isArray(j.data))?j.data.slice(0,20):[]; document.getElementById("choiceSongSummary").textContent = cachedSongHits.length + " songs found"; }).catch(()=>{});
-  }
-  function openChoiceList(kind) {
-    navigateToPage("results"); renderPagedPins();
-    const el = document.getElementById("unifiedOptionsList"), tl = document.getElementById("resultsListTitle");
-    if (kind === "radio") {
-      tl.textContent = "📡 Radio Channels";
-      el.innerHTML = cachedRadioHits.map(st => { const u=(st.url_resolved||st.url||"").replace(/'/g,"\'"), n=(st.name||"Radio").trim().replace(/</g,"&lt;").replace(/'/g,"\'"); return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;padding:9px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(45,212,191,0.3);"><div style="min-width:0;flex:1;" onclick="playDirectLiveStream('${n}','${u}')"><strong>📡 ${n}</strong><div class="small">${st.country||"Live"}</div></div><div style="display:flex;gap:5px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','radio','')">📌</button><button class="primary-btn" onclick="playDirectLiveStream('${n}','${u}')">▶</button></div></div>`; }).join("") || '<div class="small" style="padding:16px;">No stations found.</div>';
-    } else {
-      tl.textContent = "🎧 Songs";
-      el.innerHTML = cachedSongHits.map(tr => { const u=("https://discoveryprovider.audius.co/v1/tracks/"+tr.id+"/stream?app_name=RADoi").replace(/'/g,"\'"), n=(tr.title||"Track").trim().replace(/</g,"&lt;").replace(/'/g,"\'"), a=((tr.user&&tr.user.name)||"Artist").replace(/</g,"&lt;").replace(/'/g,"\'"); return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;padding:9px;margin-bottom:6px;border-radius:10px;border:1px solid rgba(45,212,191,0.3);"><div style="min-width:0;flex:1;" onclick="playDirectSongTrack('${n}','${a}','${u}')"><strong>🎧 ${n}</strong><div class="small">${a}</div></div><div style="display:flex;gap:5px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','song','${a}')">📌</button><button class="primary-btn" onclick="playDirectSongTrack('${n}','${a}','${u}')">▶</button></div></div>`; }).join("") || '<div class="small" style="padding:16px;">No songs found.</div>';
-    }
-  }
-  function playDirectLiveStream(n, u) { state.appMode="radio"; state.stations=[{name:n,url:u}]; _origPlayStationAt(0); }
-  function playDirectSongTrack(t, a, u) { state.appMode="tracks"; currentActiveStation={name:t,url:u,country:a}; document.getElementById("npTitle").textContent=t; document.getElementById("npArtist").textContent=a; audio.src=u; audio.play().catch(()=>{}); }
-  function handlePinnedPageSwipe(d) {
-    const cats = getCategoryList(), items = getPinnedStations().filter(p => (p.category||"General")===activePinCategory), tp = Math.max(1, Math.ceil(items.length / TILES_PER_PAGE));
-    if (tp > 1 && activePinSubPage + d >= 0 && activePinSubPage + d < tp) { activePinSubPage += d; renderPagedPins(); return; }
-    if (cats.length > 1) { activePinCategory = cats[(Math.max(0, cats.indexOf(activePinCategory)) + d + cats.length) % cats.length]; activePinSubPage = 0; renderPagedPins(); }
-  }
-  (function(){ const t=document.getElementById("page-pins"); if(!t)return; let sx=0,sy=0; t.addEventListener("touchstart",e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true}); t.addEventListener("touchend",e=>{const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy; if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)*1.3) handlePinnedPageSwipe(dx<0?1:-1);},{passive:true}); })();
-  window.onNativeVoiceResult = function(id, txt) { const c=(txt||"").trim(); if(!c)return; const el=document.getElementById("capsuleSearchInput"); if(el)el.value=c; runPdfStep1Search(c); };
-
-  // --- Universal Swipe Fallback for Search Results (4 Cards/Page) + Bluetooth/TWS MediaSession ---
-  const RESULTS_PER_PAGE = 4;
-  let activeResultsKind = "radio", activeResultsPage = 0;
-
-  function changeResultsSubPage(delta) {
-    const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits;
-    const tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE));
-    activeResultsPage = (activeResultsPage + delta + tp) % tp;
-    renderPagedResultsSlice();
-  }
-
-  function renderPagedResultsSlice() {
-    const el = document.getElementById("unifiedOptionsList");
-    const pager = document.getElementById("resultsPagerBar");
-    const ind = document.getElementById("resultsPageIndicator");
-    const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits;
-    if (!arr.length) {
-      if (pager) pager.style.display = "none";
-      el.innerHTML = `<div class="small" style="padding:16px; text-align:center;">No matching ${activeResultsKind === "radio" ? "stations" : "songs"} found.</div>`;
-      return;
-    }
-    const tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE));
-    if (activeResultsPage >= tp) activeResultsPage = tp - 1;
-    if (pager) pager.style.display = tp > 1 ? "flex" : "none";
-    if (ind) ind.textContent = `Page ${activeResultsPage + 1}/${tp} (Swipe ⇄)`;
-
-    const slice = arr.slice(activeResultsPage * RESULTS_PER_PAGE, (activeResultsPage + 1) * RESULTS_PER_PAGE);
-    if (activeResultsKind === "radio") {
-      el.innerHTML = slice.map(st => {
-        const u = (st.url_resolved || st.url || "").replace(/'/g, "\'");
-        const n = (st.name || "Radio").trim().replace(/</g, "&lt;").replace(/'/g, "\'");
-        return `<div class="item-row" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:10px; border:1px solid rgba(45,212,191,0.3);">
-          <div style="min-width:0; flex:1; cursor:pointer;" onclick="playDirectLiveStream('${n}','${u}')">
-            <div class="clamp-2" style="font-weight:700; font-size:13px;">📡 ${n}</div>
-            <div class="small">${st.country || "Live FM"}</div>
-          </div>
-          <div style="display:flex; gap:5px; margin-left:6px; flex-shrink:0;">
-            <button class="badge-btn" style="padding:5px 8px;" onclick="pinItemToCategory('${n}','${u}','radio','')">📌</button>
-            <button class="primary-btn" style="padding:5px 10px;" onclick="playDirectLiveStream('${n}','${u}')">▶</button>
-          </div>
-        </div>`;
-      }).join("");
-    } else {
-      el.innerHTML = slice.map(tr => {
-        const u = ("https://discoveryprovider.audius.co/v1/tracks/" + tr.id + "/stream?app_name=RADoi").replace(/'/g, "\'");
-        const n = (tr.title || "Track").trim().replace(/</g, "&lt;").replace(/'/g, "\'");
-        const a = ((tr.user && tr.user.name) || "Artist").replace(/</g, "&lt;").replace(/'/g, "\'");
-        return `<div class="item-row" style="display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border-radius:10px; border:1px solid rgba(45,212,191,0.3);">
-          <div style="min-width:0; flex:1; cursor:pointer;" onclick="playDirectSongTrack('${n}','${a}','${u}')">
-            <div class="clamp-2" style="font-weight:700; font-size:13px;">🎧 ${n}</div>
-            <div class="small">${a}</div>
-          </div>
-          <div style="display:flex; gap:5px; margin-left:6px; flex-shrink:0;">
-            <button class="badge-btn" style="padding:5px 8px;" onclick="pinItemToCategory('${n}','${u}','song','${a}')">📌</button>
-            <button class="primary-btn" style="padding:5px 10px;" onclick="playDirectSongTrack('${n}','${a}','${u}')">▶</button>
-          </div>
-        </div>`;
-      }).join("");
-    }
-  }
-
-  openChoiceList = function(kind) {
-    activeResultsKind = kind;
-    activeResultsPage = 0;
-    navigateToPage("results");
-    renderPagedPins();
-    document.getElementById("resultsListTitle").textContent = kind === "radio" ? "📡 Radio Channels" : "🎧 Songs";
-    renderPagedResultsSlice();
-  };
-
-  // Attach left/right swipe fallback to Page 3 (#page-results)
-  (function() {
-    const resPage = document.getElementById("page-results");
-    if (!resPage) return;
-    let sx = 0, sy = 0;
-    resPage.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
-    resPage.addEventListener("touchend", e => {
-      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
-      if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) changeResultsSubPage(dx < 0 ? 1 : -1);
-    }, { passive: true });
-  })();
-
-  // Bluetooth & TWS Earbuds MediaSession Integration (Play/Pause, Next, Previous)
-  function syncBluetoothMediaSession(title, artist) {
-    if (!("mediaSession" in navigator)) return;
-    try {
-      navigator.mediaSession.metadata = new MediaMetadata({
-        title: title || "RADoi Live",
-        artist: artist || "Radio Over Internet",
-        album: "RADoi"
-      });
-      navigator.mediaSession.setActionHandler("play", () => { audio.play().catch(() => {}); });
-      navigator.mediaSession.setActionHandler("pause", () => { audio.pause(); });
-      navigator.mediaSession.setActionHandler("nexttrack", () => { if (typeof skipCurrent === "function") skipCurrent(); });
-      navigator.mediaSession.setActionHandler("previoustrack", () => { if (typeof prevChannelOrTrack === "function") prevChannelOrTrack(); });
-    } catch (e) {}
-  }
-
-  const _origLive = playDirectLiveStream;
-  playDirectLiveStream = function(n, u) { _origLive(n, u); syncBluetoothMediaSession(n, "Live Radio"); };
-  const _origSong = playDirectSongTrack;
-  playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
-
-  // --- v1.0.37 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
-  let liveStreamWatchdog = null;
-  playDirectLiveStream = function(name, url) {
-    if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
-    state.appMode = "radio";
-    // Load all cachedRadioHits into state.stations so Next/Prev & auto-skip work across search results
-    if (Array.isArray(cachedRadioHits) && cachedRadioHits.length > 0) {
-      state.stations = cachedRadioHits.map(st => ({
-        name: (st.name || "Live Radio").trim(),
-        url: st.url_resolved || st.url || "",
-        country: st.country || "Live FM",
-        tags: st.tags || "",
-        codec: st.codec || ""
-      })).filter(s => s.url);
-    } else {
-      state.stations = [{ name: name, url: url, country: "Live FM" }];
-    }
-    const idx = Math.max(0, state.stations.findIndex(s => s.url === url || s.name === name));
-    _origPlayStationAt(idx);
-    syncBluetoothMediaSession(name, "Live Radio");
-    const mini = document.getElementById("slimMiniBar"), miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) { miniTitle.textContent = name + " • Tuning..."; mini.classList.add("visible"); }
-
-    // If stream produces no audio within 6 seconds, try HTTPS upgrade or notify cleanly
-    liveStreamWatchdog = setTimeout(() => {
-      if (state.appMode === "radio" && audio && audio.paused && (!window.RADoiNativeAudio)) {
-        if (url.startsWith("http://")) {
-          const httpsUrl = "https://" + url.slice(7);
-          showToast("Retrying secure HTTPS stream...");
-          audio.src = httpsUrl;
-          audio.play().catch(() => showToast("Stream offline — swipe or tap Next"));
-        } else {
-          showToast("Stream silent/offline — tap Next ⏭");
-        }
-      }
-    }, 6000);
-  };
-
-  // --- v1.0.37: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
-  function moveActiveCategory(delta) {
-    const cats = getCategoryList();
-    const idx = cats.indexOf(activePinCategory);
-    if (idx === -1) return;
-    const target = idx + delta;
-    if (target < 0 || target >= cats.length) return;
-    [cats[idx], cats[target]] = [cats[target], cats[idx]];
-    saveCategoryList(cats);
-    renderPagedPins();
-  }
-
-  function renameActiveCategory() {
-    const oldName = activePinCategory;
-    const next = prompt("Rename category '" + oldName + "' to:", oldName);
-    if (!next || !next.trim() || next.trim() === oldName) return;
-    const clean = next.trim();
-    const cats = getCategoryList().map(c => c === oldName ? clean : c);
-    saveCategoryList([...new Set(cats)]);
-    const pins = getPinnedStations();
-    pins.forEach(p => { if ((p.category || "General") === oldName) p.category = clean; });
-    savePinnedStations(pins);
-    activePinCategory = clean;
-    renderPagedPins();
-    showToast('Renamed to "' + clean + '"');
-  }
-
-  const _origRenderPagedPins = renderPagedPins;
-  renderPagedPins = function() {
-    _origRenderPagedPins();
-    const ctrl = document.getElementById("catEditControls");
-    if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
-  };
-
-  // Auto-heal stale pinned radio stream URLs by re-fetching fresh url_resolved from RadioBrowser
-  async function healAndPlayPinnedRadio(globalIdx) {
-    const list = getPinnedStations();
-    const item = list[globalIdx];
-    if (!item) return;
-    let healed = false;
-    const tryHeal = async () => {
-      if (healed) return;
-      healed = true;
-      showToast("Refreshing live stream link for " + item.name + "...");
-      try {
-        const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=5&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
-        const hits = await res.json();
-        const fresh = Array.isArray(hits) && hits.find(h => (h.url_resolved || h.url));
-        if (fresh) {
-          const freshUrl = fresh.url_resolved || fresh.url;
-          item.url = freshUrl;
-          savePinnedStations(list);
-          state.stations = list.filter(x => x.type !== "song");
-          const rIdx = Math.max(0, state.stations.findIndex(x => x.name === item.name));
-          _origPlayStationAt(rIdx);
-          showToast("Updated & playing " + item.name);
-        } else {
-          showToast("Station offline right now");
-        }
-      } catch (e) {}
-    };
-    const timer = setTimeout(() => { if (audio.paused || audio.readyState < 2) tryHeal(); }, 4500);
-    audio.addEventListener("playing", () => clearTimeout(timer), { once: true });
-    audio.addEventListener("error", () => { clearTimeout(timer); tryHeal(); }, { once: true });
-  }
-
-  const _origPlayPinnedItem = playPagedPinnedItem;
-  playPagedPinnedItem = function(globalIdx) {
-    const list = getPinnedStations(), item = list[globalIdx];
-    _origPlayPinnedItem(globalIdx);
-    if (item && item.type !== "song") {
-      syncBluetoothMediaSession(item.name, "Live Radio");
-      healAndPlayPinnedRadio(globalIdx);
-    } else if (item) {
-      syncBluetoothMediaSession(item.name, item.artist || "On-Demand");
-    }
-  };
-
-  // Live Radio Stop/Resume: Never replay buffered past audio; jump straight to current live broadcast
-  let lastLiveRadioUrl = "";
-  const _origTogglePlay = togglePlay;
-  togglePlay = function() {
-    if (state.appMode === "radio") {
-      const btn = document.getElementById("playPauseBtn");
-      if (!audio.paused) {
-        lastLiveRadioUrl = (currentActiveStation && currentActiveStation.url) || audio.src;
-        audio.pause();
-        audio.removeAttribute("src");
-        audio.load();
-        if (btn) btn.textContent = "▶ Play";
-        if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
-      } else {
-        const liveBase = (currentActiveStation && currentActiveStation.url) || lastLiveRadioUrl;
-        if (liveBase) {
-          const sep = liveBase.includes("?") ? "&" : "?";
-          audio.src = liveBase + sep + "_live=" + Date.now();
-          audio.play().catch(() => {});
-          if (btn) btn.textContent = "⏸ Pause";
-          if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
-        }
-      }
-      return;
-    }
-    _origTogglePlay();
-    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
-  };
-
-  // --- v1.0.37: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
-  function fadeOutAndStopAllAudio() {
-    return new Promise((resolve) => {
-      let step = 0;
-      const steps = 5;
-      const startVol = (audio && typeof audio.volume === "number") ? audio.volume : 1.0;
-      const iv = setInterval(() => {
-        step++;
-        const nextVol = Math.max(0, startVol * (1 - step / steps));
-        try { if (audio && !audio.paused) audio.volume = nextVol; } catch (e) {}
-        try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(nextVol); } catch (e) {}
-        if (step >= steps) {
-          clearInterval(iv);
-          try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
-          try {
-            audio.pause();
-            audio.removeAttribute("src");
-            audio.load();
-            audio.volume = 1.0;
-          } catch (e) {}
-          try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(1.0); } catch (e) {}
-          resolve();
-        }
-      }, 45);
-    });
-  }
-
-  // Wrap station playback, song playback, and pinned taps with fadeOutAndStopAllAudio()
-  const _v31PlayStationAt = _origPlayStationAt;
-  _origPlayStationAt = async function(idx) {
-    await fadeOutAndStopAllAudio();
-    _v31PlayStationAt(idx);
-  };
-
-  playDirectSongTrack = async function(title, artist, url) {
-    await fadeOutAndStopAllAudio();
-    state.appMode = "tracks";
-    currentActiveStation = { name: title, url: url, country: artist };
-    const tag = document.getElementById("npModeTag");
-    const npt = document.getElementById("npTitle");
-    const npa = document.getElementById("npArtist");
-    const pb = document.getElementById("playPauseBtn");
-    if (tag) tag.textContent = "ON-DEMAND SONG";
-    if (npt) npt.textContent = title;
-    if (npa) npa.textContent = artist || "On-Demand";
-    const mini = document.getElementById("slimMiniBar"), miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) { miniTitle.textContent = title + " • " + (artist || "Song"); mini.classList.add("visible"); }
-
-    const tryFreshAudiusTrack = async () => {
-      showToast("Refreshing song stream...");
-      try {
-        const res = await fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(title) + "&app_name=RADoi");
-        const j = await res.json();
-        const hit = j && Array.isArray(j.data) && j.data[0];
-        if (hit && hit.id) {
-          const freshUrl = "https://discoveryprovider.audius.co/v1/tracks/" + hit.id + "/stream?app_name=RADoi";
-          currentActiveStation.url = freshUrl;
-          const pins = getPinnedStations();
-          const pMatch = pins.find(p => p.name === title && p.type === "song");
-          if (pMatch) { pMatch.url = freshUrl; savePinnedStations(pins); }
-          audio.src = freshUrl;
-          await audio.play();
-          if (pb) pb.textContent = "⏸ Pause";
-        } else {
-          showToast("Song stream unavailable right now");
-        }
-      } catch (e) {
-        showToast("Could not load song stream");
-      }
-    };
-
-    audio.onerror = () => { tryFreshAudiusTrack(); };
-    audio.src = url;
-    audio.play().then(() => {
-      if (pb) pb.textContent = "⏸ Pause";
-      syncBluetoothMediaSession(title, artist || "On-Demand");
-    }).catch(() => {
-      tryFreshAudiusTrack();
-    });
-  };
-
-  // --- v1.0.37: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
-  let streamGenId = 0;
-
-  function setWaveVisualState(active, label) {
-    const stage = document.getElementById("radoiWaveStage");
-    const txt = document.getElementById("waveStatusText");
-    if (stage) stage.classList.toggle("is-playing", !!active);
-    if (txt && label) txt.textContent = label;
-  }
-
-  function hardStopAllStreams() {
-    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
-    try {
-      audio.pause();
-      audio.removeAttribute("src");
-      audio.load();
-      audio.volume = 1.0;
-    } catch (e) {}
-    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(1.0); } catch (e) {}
-  }
-
-  // Intelligent fade: ducks outgoing stream while new channel tunes in, then fades out & cuts the moment new audio begins
-  function intelligentSwitchFade(startNewStreamFn) {
-    const myGen = ++streamGenId;
-    setWaveVisualState(false, "Tuning new channel...");
-    // Duck current stream to 25% immediately so user hears transition feedback without overlap
-    try { if (audio && !audio.paused) audio.volume = 0.25; } catch (e) {}
-    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(0.25); } catch (e) {}
-
-    // Smoothly finish fading out the outgoing stream over 180ms right as the new stream takes over
-    let step = 0;
-    const iv = setInterval(() => {
-      if (myGen !== streamGenId) { clearInterval(iv); return; }
-      step++;
-      const v = Math.max(0, 0.25 * (1 - step / 4));
-      try { if (audio && !audio.paused) audio.volume = v; } catch (e) {}
-      try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(v); } catch (e) {}
-      if (step >= 4) {
-        clearInterval(iv);
-        if (myGen !== streamGenId) return;
-        hardStopAllStreams();
-        startNewStreamFn(myGen);
-      }
-    }, 45);
-  }
-
-  // Override station switcher, Next/Prev, and song playback to use intelligentSwitchFade + generation lock
-  _origPlayStationAt = function(idx) {
-    intelligentSwitchFade((gen) => {
-      if (gen !== streamGenId) return;
-      _v31PlayStationAt(idx);
-    });
-  };
-
-  const _origSkipCurrent = skipCurrent;
-  skipCurrent = function() {
-    hardStopAllStreams();
-    _origSkipCurrent();
-  };
-
-  const _origPrevChannel = prevChannelOrTrack;
-  prevChannelOrTrack = function() {
-    hardStopAllStreams();
-    _origPrevChannel();
-  };
-
-  const _v32PlayDirectSong = playDirectSongTrack;
-  playDirectSongTrack = function(title, artist, url) {
-    intelligentSwitchFade((gen) => {
-      if (gen !== streamGenId) return;
-      _v32PlayDirectSong(title, artist, url);
-    });
-  };
-
-  // Sync wave visualizer in real time with audio events
-  audio.addEventListener("playing", () => setWaveVisualState(true, "● Live Signal Active • Swipe ⇄"));
-  audio.addEventListener("pause", () => setWaveVisualState(false, "Paused • Swipe Left or Right ⇄"));
-  audio.addEventListener("waiting", () => setWaveVisualState(false, "Buffering stream..."));
-  audio.addEventListener("error", () => setWaveVisualState(false, "Signal interrupted • Swipe ⇄"));
-
-  // --- v1.0.37: Sine Wave Sync + YouTube Translucent HUD + Double-Tap Left/Right + Stable Volume + Song Loop ---
-  let stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
-  let songLoopMode = "off"; // "off" | "one" | "all"
-  let hudHideTimer = null;
-
-  // 1. Stable Volume (Web Audio DynamicsCompressor - Default ON)
-  let audioCtx = null, compressorNode = null, mediaSrcNode = null;
-  function applyStableVolumeState() {
-    const btn = document.getElementById("stableVolBtn");
-    if (btn) btn.textContent = stableVolumeEnabled ? "🔊 Stable Volume: On" : "🔈 Stable Volume: Off";
-    try {
-      if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
-        const Ctx = window.AudioContext || window.webkitAudioContext;
-        audioCtx = new Ctx();
-        mediaSrcNode = audioCtx.createMediaElementSource(audio);
-        compressorNode = audioCtx.createDynamicsCompressor();
-        compressorNode.threshold.value = -24;
-        compressorNode.knee.value = 18;
-        compressorNode.ratio.value = 6;
-        compressorNode.attack.value = 0.003;
-        compressorNode.release.value = 0.25;
-        mediaSrcNode.connect(compressorNode);
-        compressorNode.connect(audioCtx.destination);
-      }
-      if (compressorNode) {
-        compressorNode.threshold.value = stableVolumeEnabled ? -24 : 0;
-        compressorNode.ratio.value = stableVolumeEnabled ? 6 : 1;
-      }
-    } catch (e) {}
-  }
-
-  function toggleStableVolume() {
-    stableVolumeEnabled = !stableVolumeEnabled;
-    localStorage.setItem("radoi_stable_vol", stableVolumeEnabled ? "true" : "false");
-    applyStableVolumeState();
-    showToast(stableVolumeEnabled ? "Stable Volume enabled (Default)" : "Stable Volume turned off");
-  }
-  applyStableVolumeState();
-
-  // 2. Loop / Repeat Feature (Specifically for On-Demand Songs)
-  function updateLoopButtonVisibility() {
-    const loopBtn = document.getElementById("loopModeBtn");
-    if (!loopBtn) return;
-    loopBtn.style.display = (state.appMode === "tracks") ? "inline-flex" : "none";
-  }
-
-  function cycleSongLoopMode() {
-    if (songLoopMode === "off") songLoopMode = "one";
-    else if (songLoopMode === "one") songLoopMode = "all";
-    else songLoopMode = "off";
-    audio.loop = (songLoopMode === "one");
-    const btn = document.getElementById("loopModeBtn");
-    if (btn) {
-      btn.textContent = songLoopMode === "one" ? "🔂 Loop: 1 Song" : (songLoopMode === "all" ? "🔁 Loop: All" : "🔁 Loop: Off");
-    }
-    showToast(songLoopMode === "one" ? "Repeating current song" : (songLoopMode === "all" ? "Repeating all songs" : "Loop off"));
-  }
-
-  audio.addEventListener("ended", () => {
-    if (state.appMode === "tracks" && songLoopMode === "all") {
-      if (typeof skipCurrent === "function") skipCurrent();
-    }
-  });
-
-  // 3. Synchronize Sine-Wave Equalizer & Overlay Play Icon across BOTH Native Radio & HTML5 Songs
-  function syncWaveAndHud(isPlaying, statusLabel) {
-    setWaveVisualState(isPlaying, statusLabel);
-    const ovBtn = document.getElementById("overlayPlayBtn");
-    if (ovBtn) ovBtn.textContent = isPlaying ? "⏸" : "▶";
-    updateLoopButtonVisibility();
-  }
-
-  const _v33PlayStation = _origPlayStationAt;
-  _origPlayStationAt = function(idx) {
-    _v33PlayStation(idx);
-    setTimeout(() => syncWaveAndHud(true, "● Live Signal Active • Tap for controls"), 260);
-  };
-
-  const _v33PlaySong = playDirectSongTrack;
-  playDirectSongTrack = function(title, artist, url) {
-    _v33PlaySong(title, artist, url);
-    if (audioCtx && audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
-    setTimeout(() => syncWaveAndHud(true, "♪ Playing On-Demand • Double-tap ↺10s / 10s↻"), 260);
-  };
-
-  const _v31Toggle = togglePlay;
-  togglePlay = function() {
-    const wasPaused = audio.paused && document.getElementById("overlayPlayBtn")?.textContent === "▶";
-    _v31Toggle();
-    const nowPlaying = state.appMode === "radio" ? wasPaused : !audio.paused;
-    syncWaveAndHud(nowPlaying, nowPlaying ? "● Live Signal Active" : "Paused • Tap to resume");
-  };
-
-  // 4. YouTube-Style Translucent Overlay + Double-Tap Left/Right Behavior
-  function showTapBadge(text) {
-    const pill = document.getElementById("tapFeedbackPill");
-    if (!pill) return;
-    pill.textContent = text;
-    pill.classList.add("show");
-    setTimeout(() => pill.classList.remove("show"), 750);
-  }
-
-  function revealYoutubeHud() {
-    const hud = document.getElementById("ytOverlayHud");
-    if (!hud) return;
-    hud.classList.add("visible");
-    if (hudHideTimer) clearTimeout(hudHideTimer);
-    hudHideTimer = setTimeout(() => hud.classList.remove("visible"), 2600);
-  }
-
-  function handleStagePrevAction() {
-    revealYoutubeHud();
-    if (state.appMode === "tracks") {
-      audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10);
-      showTapBadge("↺ Rewind 10s");
-    } else {
-      prevChannelOrTrack();
-      showTapBadge("⏮ Previous Channel");
-    }
-  }
-
-  function handleStageNextAction() {
-    revealYoutubeHud();
-    if (state.appMode === "tracks") {
-      const dur = isFinite(audio.duration) ? audio.duration : (audio.currentTime + 10);
-      audio.currentTime = Math.min(dur, (audio.currentTime || 0) + 10);
-      showTapBadge("Forward 10s ↻");
-    } else {
-      skipCurrent();
-      showTapBadge("Next Channel ⏭");
-    }
-  }
-
-  (function attachYoutubeStageGestures() {
-    const stage = document.getElementById("radoiWaveStage");
-    if (!stage) return;
-    let lastTapTime = 0, singleTapTimer = null;
-    stage.addEventListener("click", (e) => {
-      const now = Date.now();
-      const rect = stage.getBoundingClientRect();
-      const isLeft = (e.clientX - rect.left) < (rect.width / 2);
-      if (now - lastTapTime < 300) {
-        if (singleTapTimer) clearTimeout(singleTapTimer);
-        lastTapTime = 0;
-        if (isLeft) handleStagePrevAction();
-        else handleStageNextAction();
-      } else {
-        lastTapTime = now;
-        singleTapTimer = setTimeout(() => {
-          const hud = document.getElementById("ytOverlayHud");
-          if (hud && hud.classList.contains("visible")) hud.classList.remove("visible");
-          else revealYoutubeHud();
-        }, 280);
-      }
-    });
-  })();
-
-  // --- v1.0.37: Direct Responsive Pinned Tile Tap + Silent Stream Healing ---
-  playPagedPinnedItem = async function(globalIdx) {
-    const list = getPinnedStations();
-    const item = list[globalIdx];
-    if (!item) return;
-
-    // Immediate visual feedback so every tap feels instant
-    showToast("▶ Tuning: " + item.name);
-    const mini = document.getElementById("slimMiniBar");
-    const miniTitle = document.getElementById("miniBarTitle");
-    if (mini && miniTitle) {
-      miniTitle.textContent = item.name;
-      mini.classList.add("visible");
-    }
-
-    // 1. Pinned On-Demand Song
-    if (item.type === "song") {
-      await playDirectSongTrack(item.name, item.artist || "On-Demand", item.url);
-      navigateToPage("player");
-      return;
-    }
-
-    // 2. Pinned Live Radio Channel
-    state.appMode = "radio";
-    state.stations = list.filter(x => x.type !== "song").map(x => ({
-      name: x.name,
-      url: x.url,
-      country: x.artist || "Live Radio"
-    }));
-    const rIdx = Math.max(0, state.stations.findIndex(x => x.url === item.url || x.name === item.name));
-    currentActiveStation = state.stations[rIdx];
-
-    const tag = document.getElementById("npModeTag");
-    const npt = document.getElementById("npTitle");
-    const npa = document.getElementById("npArtist");
-    if (tag) tag.textContent = "LIVE 24/7 FM";
-    if (npt) npt.textContent = item.name;
-    if (npa) npa.textContent = item.artist || "Live Radio";
-
-    // Stop previous audio cleanly and start this pinned station directly
-    hardStopAllStreams();
-    const myGen = ++streamGenId;
-    _v31PlayStationAt(rIdx);
-    syncBluetoothMediaSession(item.name, "Live Radio");
-    setTimeout(() => {
-      if (myGen === streamGenId) syncWaveAndHud(true, "● Live Signal Active • Tap for controls");
-    }, 300);
-
-    // Background auto-heal if the saved stream URL expired overnight
-    setTimeout(async () => {
-      if (myGen !== streamGenId) return;
-      const nativePlaying = (window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying) ? window.RADoiNativeAudio.isPlaying() : false;
-      if (!nativePlaying && (audio.paused || audio.readyState < 2)) {
-        try {
-          const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=5&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
-          const hits = await res.json();
-          const fresh = Array.isArray(hits) && hits.find(h => (h.url_resolved || h.url));
-          if (fresh && myGen === streamGenId) {
-            const freshUrl = fresh.url_resolved || fresh.url;
-            item.url = freshUrl;
-            savePinnedStations(list);
-            state.stations[rIdx].url = freshUrl;
-            hardStopAllStreams();
-            _v31PlayStationAt(rIdx);
-            showToast("Updated & playing " + item.name);
-          }
-        } catch (e) {}
-      }
-    }, 4200);
-  };
-
-  // --- v1.0.37 Clean Core Engine ---
-  let streamGenId = 0, lastLiveUrl = "", stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
-  let songLoopMode = "off", hudHideTimer = null;
-
-  function moveActiveCategory(delta) {
-    const cats = getCategoryList(), idx = cats.indexOf(activePinCategory);
-    if (idx === -1 || idx + delta < 0 || idx + delta >= cats.length) return;
-    [cats[idx], cats[idx + delta]] = [cats[idx + delta], cats[idx]];
-    saveCategoryList(cats); renderPagedPins();
-  }
-
-  function renameActiveCategory() {
-    const oldName = activePinCategory, next = prompt("Rename '" + oldName + "' to:", oldName);
-    if (!next || !next.trim() || next.trim() === oldName) return;
-    const clean = next.trim();
-    saveCategoryList([...new Set(getCategoryList().map(c => c === oldName ? clean : c))]);
-    const pins = getPinnedStations();
-    pins.forEach(p => { if ((p.category || "General") === oldName) p.category = clean; });
-    savePinnedStations(pins); activePinCategory = clean; renderPagedPins();
-  }
-
-  const _baseRenderPins = renderPagedPins;
-  renderPagedPins = function() {
-    _baseRenderPins();
-    const ctrl = document.getElementById("catEditControls");
-    if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
-  };
-
-  function setWaveVisualState(active, label) {
-    const st = document.getElementById("radoiWaveStage"), tx = document.getElementById("waveStatusText");
-    if (st) st.classList.toggle("is-playing", !!active);
-    if (tx && label) tx.textContent = label;
-    const ob = document.getElementById("overlayPlayBtn");
-    if (ob) ob.textContent = active ? "⏸" : "▶";
-  }
+  function pinCurrentToActiveCategory() { if (currentActiveStation) pinItemToCategory(currentActiveStation.name, currentActiveStation.url, state.appMode === "tracks" ? "song" : "radio", currentActiveStation.country || ""); }
 
   function stopAllAudioClean() {
     try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
     try { audio.pause(); audio.removeAttribute("src"); audio.load(); audio.volume = 1.0; } catch (e) {}
   }
-
+  function setWaveVisualState(active, label) {
+    const st = document.getElementById("radoiWaveStage"), tx = document.getElementById("waveStatusText"), ob = document.getElementById("overlayPlayBtn");
+    if (st) st.classList.toggle("is-playing", !!active);
+    if (tx && label) tx.textContent = label;
+    if (ob) ob.textContent = active ? "⏸" : "▶";
+  }
   function startStreamDirect(name, url, isSong, artist) {
-    const myGen = ++streamGenId;
-    stopAllAudioClean();
-    currentActiveStation = { name: name, url: url, country: artist || (isSong ? "Song" : "Live FM") };
-    lastLiveUrl = url;
+    const myGen = ++streamGenId; stopAllAudioClean();
+    currentActiveStation = { name, url, country: artist || (isSong ? "Song" : "Live FM") };
     document.getElementById("npModeTag").textContent = isSong ? "ON-DEMAND SONG" : "LIVE 24/7 FM";
     document.getElementById("npTitle").textContent = name;
     document.getElementById("npArtist").textContent = artist || (isSong ? "On-Demand" : "Live Radio");
     const mini = document.getElementById("slimMiniBar"), mt = document.getElementById("miniBarTitle");
     if (mini && mt) { mt.textContent = name; mini.classList.add("visible"); }
-    const lb = document.getElementById("loopModeBtn");
-    if (lb) lb.style.display = isSong ? "inline-flex" : "none";
-
+    const lb = document.getElementById("loopModeBtn"); if (lb) lb.style.display = isSong ? "inline-flex" : "none";
     setWaveVisualState(true, isSong ? "♪ Playing • Double-tap ↺10s / 10s↻" : "● Live Signal • Tap for controls");
-    if (!isSong && window.RADoiNativeAudio && window.RADoiNativeAudio.play) {
-      try { window.RADoiNativeAudio.play(url, name); } catch (e) {}
-    } else {
-      audio.src = url;
-      audio.play().catch(() => {});
-    }
-    if (typeof syncBluetoothMediaSession === "function") syncBluetoothMediaSession(name, artist || "RADoi");
+    if (!isSong && window.RADoiNativeAudio && window.RADoiNativeAudio.play) { try { window.RADoiNativeAudio.play(url, name); } catch (e) {} }
+    else { audio.src = url; audio.play().catch(() => {}); }
     return myGen;
   }
-
-  playPagedPinnedItem = async function(globalIdx) {
-    const list = getPinnedStations(), item = list[globalIdx];
-    if (!item) return;
-    const isSong = item.type === "song";
-    state.appMode = isSong ? "tracks" : "radio";
+  async function playPagedPinnedItem(idx) {
+    const list = getPinnedStations(), item = list[idx]; if (!item) return;
+    const isSong = item.type === "song"; state.appMode = isSong ? "tracks" : "radio";
     state.stations = list.filter(x => (isSong ? x.type === "song" : x.type !== "song")).map(x => ({ name: x.name, url: x.url, country: x.artist || "" }));
-    const gen = startStreamDirect(item.name, item.url, isSong, item.artist || "");
-    showToast("▶ " + item.name);
-
-    // Background auto-heal if saved RadioBrowser stream expired
+    const gen = startStreamDirect(item.name, item.url, isSong, item.artist || ""); showToast("▶ " + item.name);
     if (!isSong) {
       setTimeout(async () => {
         if (gen !== streamGenId) return;
-        const nativeOk = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
-        if (!nativeOk && (audio.paused || audio.readyState < 2)) {
+        const ok = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
+        if (!ok && (audio.paused || audio.readyState < 2)) {
           try {
             const r = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=3&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
-            const hits = await r.json();
-            const fresh = Array.isArray(hits) && hits[0] && (hits[0].url_resolved || hits[0].url);
-            if (fresh && gen === streamGenId) {
-              item.url = fresh; savePinnedStations(list);
-              startStreamDirect(item.name, fresh, false, item.artist || "");
-            }
+            const hits = await r.json(); const fresh = Array.isArray(hits) && hits[0] && (hits[0].url_resolved || hits[0].url);
+            if (fresh && gen === streamGenId) { item.url = fresh; savePinnedStations(list); startStreamDirect(item.name, fresh, false, item.artist || ""); }
           } catch (e) {}
         }
       }, 4200);
     }
-  };
-
-  playDirectLiveStream = function(n, u) {
-    state.appMode = "radio";
-    if (Array.isArray(cachedRadioHits) && cachedRadioHits.length) {
-      state.stations = cachedRadioHits.map(s => ({ name: (s.name || "Radio").trim(), url: s.url_resolved || s.url || "", country: s.country || "Live FM" })).filter(x => x.url);
-    }
-    startStreamDirect(n, u, false, "Live FM");
-  };
-
-  playDirectSongTrack = function(t, a, u) {
-    state.appMode = "tracks";
-    startStreamDirect(t, u, true, a);
-  };
-
-  togglePlay = function() {
-    const hudBtn = document.getElementById("overlayPlayBtn");
-    const wasPlaying = hudBtn && hudBtn.textContent === "⏸";
-    if (wasPlaying) {
-      stopAllAudioClean();
-      setWaveVisualState(false, "Paused • Tap ▶ to resume");
-    } else if (currentActiveStation && currentActiveStation.url) {
+  }
+  function togglePlay() {
+    const ob = document.getElementById("overlayPlayBtn"), playing = ob && ob.textContent === "⏸";
+    if (playing) { stopAllAudioClean(); setWaveVisualState(false, "Paused • Tap ▶ to resume"); }
+    else if (currentActiveStation && currentActiveStation.url) {
       const sep = currentActiveStation.url.includes("?") ? "&" : "?";
-      const liveUrl = state.appMode === "radio" ? (currentActiveStation.url + sep + "_live=" + Date.now()) : currentActiveStation.url;
-      startStreamDirect(currentActiveStation.name, liveUrl, state.appMode === "tracks", currentActiveStation.country);
+      startStreamDirect(currentActiveStation.name, state.appMode === "radio" ? currentActiveStation.url + sep + "_live=" + Date.now() : currentActiveStation.url, state.appMode === "tracks", currentActiveStation.country);
     }
-  };
-
-  function stepPlaylist(delta) {
-    if (!Array.isArray(state.stations) || !state.stations.length) return;
-    const curIdx = state.stations.findIndex(s => currentActiveStation && (s.url === currentActiveStation.url || s.name === currentActiveStation.name));
-    const nextIdx = ((curIdx >= 0 ? curIdx : 0) + delta + state.stations.length) % state.stations.length;
-    const next = state.stations[nextIdx];
-    if (next) startStreamDirect(next.name, next.url, state.appMode === "tracks", next.country || "");
   }
-  skipCurrent = () => stepPlaylist(1);
-  prevChannelOrTrack = () => stepPlaylist(-1);
-
-  function revealYoutubeHud() {
-    const hud = document.getElementById("ytOverlayHud");
-    if (!hud) return;
-    hud.classList.add("visible");
-    if (hudHideTimer) clearTimeout(hudHideTimer);
-    hudHideTimer = setTimeout(() => hud.classList.remove("visible"), 3000);
+  function stepPlaylist(d) {
+    if (!state.stations.length) return;
+    const ci = state.stations.findIndex(s => currentActiveStation && (s.url === currentActiveStation.url || s.name === currentActiveStation.name));
+    const nxt = state.stations[((ci >= 0 ? ci : 0) + d + state.stations.length) % state.stations.length];
+    if (nxt) startStreamDirect(nxt.name, nxt.url, state.appMode === "tracks", nxt.country || "");
   }
+  const skipCurrent = () => stepPlaylist(1), prevChannelOrTrack = () => stepPlaylist(-1);
+  function playDirectLiveStream(n, u) { state.appMode = "radio"; state.stations = cachedRadioHits.map(s => ({ name: (s.name || "Radio").trim(), url: s.url_resolved || s.url || "", country: s.country || "Live FM" })).filter(x => x.url); startStreamDirect(n, u, false, "Live FM"); }
+  function playDirectSongTrack(t, a, u) { state.appMode = "tracks"; startStreamDirect(t, u, true, a); }
 
-  function showTapBadge(txt) {
-    const p = document.getElementById("tapFeedbackPill");
-    if (!p) return;
-    p.textContent = txt; p.classList.add("show");
-    setTimeout(() => p.classList.remove("show"), 750);
+  async function runPdfStep1Search(oq) {
+    const inp = document.getElementById("capsuleSearchInput"), q = (oq !== undefined ? oq : (inp ? inp.value : "")).trim();
+    if (!q) return navigateToPage("pins");
+    document.getElementById("choiceQueryBadge").textContent = 'Search: "' + q + '"';
+    document.getElementById("choiceRadioSummary").textContent = "Searching live radio channels...";
+    document.getElementById("choiceSongSummary").textContent = "Searching on-demand songs...";
+    cachedRadioHits = []; cachedSongHits = []; navigateToPage("choices");
+    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=24&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r => r.json()).then(d => { cachedRadioHits = Array.isArray(d) ? d : []; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " live radio channels found"; }).catch(() => {});
+    fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r => r.json()).then(j => { cachedSongHits = (j && Array.isArray(j.data)) ? j.data.slice(0, 20) : []; document.getElementById("choiceSongSummary").textContent = cachedSongHits.length + " songs found"; }).catch(() => {});
   }
-
-  function handleStagePrevAction() {
-    revealYoutubeHud();
-    if (state.appMode === "tracks") { audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); showTapBadge("↺ 10s"); }
-    else { prevChannelOrTrack(); showTapBadge("⏮ Prev Channel"); }
-  }
-
-  function handleStageNextAction() {
-    revealYoutubeHud();
-    if (state.appMode === "tracks") { audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : audio.currentTime + 10, (audio.currentTime || 0) + 10); showTapBadge("10s ↻"); }
-    else { skipCurrent(); showTapBadge("Next Channel ⏭"); }
-  }
-
-  function cycleSongLoopMode() {
-    songLoopMode = songLoopMode === "off" ? "one" : (songLoopMode === "one" ? "all" : "off");
-    audio.loop = (songLoopMode === "one");
-    const b = document.getElementById("loopModeBtn");
-    if (b) b.textContent = songLoopMode === "one" ? "🔂 Loop: 1" : (songLoopMode === "all" ? "🔁 Loop: All" : "🔁 Loop: Off");
+  function changeResultsSubPage(d) { const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits, tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE)); activeResultsPage = (activeResultsPage + d + tp) % tp; renderPagedResultsSlice(); }
+  function openChoiceList(kind) { activeResultsKind = kind; activeResultsPage = 0; navigateToPage("results"); renderPagedPins(); document.getElementById("resultsListTitle").textContent = kind === "radio" ? "📡 Radio Channels" : "🎧 Songs"; renderPagedResultsSlice(); }
+  function renderPagedResultsSlice() {
+    const el = document.getElementById("unifiedOptionsList"), pager = document.getElementById("resultsPagerBar"), ind = document.getElementById("resultsPageIndicator");
+    const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits;
+    if (!arr.length) { if (pager) pager.style.display = "none"; el.innerHTML = '<div class="small" style="padding:16px;text-align:center;">No matches found.</div>'; return; }
+    const tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE)); if (pager) pager.style.display = tp > 1 ? "flex" : "none"; if (ind) ind.textContent = `Page ${activeResultsPage+1}/${tp}`;
+    const slice = arr.slice(activeResultsPage * RESULTS_PER_PAGE, (activeResultsPage + 1) * RESULTS_PER_PAGE);
+    el.innerHTML = activeResultsKind === "radio" ? slice.map(st => {
+      const u = (st.url_resolved || st.url || "").replace(/'/g, "\'"), n = (st.name || "Radio").trim().replace(/</g, "&lt;").replace(/'/g, "\'");
+      return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;border-radius:10px;border:1px solid rgba(255,255,255,0.25);"><div style="min-width:0;flex:1;" onclick="playDirectLiveStream('${n}','${u}')"><div class="clamp-2" style="font-weight:700;">📡 ${n}</div><div class="small">${st.country||"Live FM"}</div></div><div style="display:flex;gap:6px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','radio','')">📌</button><button class="primary-btn" onclick="playDirectLiveStream('${n}','${u}')">▶</button></div></div>`;
+    }).join("") : slice.map(tr => {
+      const u = ("https://discoveryprovider.audius.co/v1/tracks/" + tr.id + "/stream?app_name=RADoi").replace(/'/g, "\'"), n = (tr.title || "Track").trim().replace(/</g, "&lt;").replace(/'/g, "\'"), a = ((tr.user && tr.user.name) || "Artist").replace(/</g, "&lt;").replace(/'/g, "\'");
+      return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;border-radius:10px;border:1px solid rgba(255,255,255,0.25);"><div style="min-width:0;flex:1;" onclick="playDirectSongTrack('${n}','${a}','${u}')"><div class="clamp-2" style="font-weight:700;">🎧 ${n}</div><div class="small">${a}</div></div><div style="display:flex;gap:6px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','song','${a}')">📌</button><button class="primary-btn" onclick="playDirectSongTrack('${n}','${a}','${u}')">▶</button></div></div>`;
+    }).join("");
   }
 
-  function toggleStableVolume() {
-    stableVolumeEnabled = !stableVolumeEnabled;
-    localStorage.setItem("radoi_stable_vol", stableVolumeEnabled ? "true" : "false");
-    const b = document.getElementById("stableVolBtn");
-    if (b) b.textContent = stableVolumeEnabled ? "🔊 Stable Volume: On" : "🔈 Stable Volume: Off";
-  }
+  function revealYoutubeHud() { const h = document.getElementById("ytOverlayHud"); if (!h) return; h.classList.add("visible"); clearTimeout(hudHideTimer); hudHideTimer = setTimeout(() => h.classList.remove("visible"), 3000); }
+  function handleStagePrevAction() { revealYoutubeHud(); if (state.appMode === "tracks") audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); else prevChannelOrTrack(); }
+  function handleStageNextAction() { revealYoutubeHud(); if (state.appMode === "tracks") audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : audio.currentTime + 10, (audio.currentTime || 0) + 10); else skipCurrent(); }
+  function cycleSongLoopMode() { songLoopMode = songLoopMode === "off" ? "one" : (songLoopMode === "one" ? "all" : "off"); audio.loop = songLoopMode === "one"; const b = document.getElementById("loopModeBtn"); if (b) b.textContent = "🔁 Loop: " + songLoopMode; }
+  function toggleStableVolume() { stableVolumeEnabled = !stableVolumeEnabled; localStorage.setItem("radoi_stable_vol", stableVolumeEnabled); const b = document.getElementById("stableVolBtn"); if (b) b.textContent = stableVolumeEnabled ? "🔊 Stable Volume: On" : "🔈 Stable Volume: Off"; }
+  function startVoiceSearch() { if (window.RADoiVoice && window.RADoiVoice.start) window.RADoiVoice.start("capsuleSearchInput"); else showToast("Voice search ready on device"); }
+  window.onNativeVoiceResult = function(id, txt) { const c = (txt || "").trim(); if (!c) return; const el = document.getElementById("capsuleSearchInput"); if (el) el.value = c; runPdfStep1Search(c); };
+  function bindSwipe(elId, onSwipe) { const el = document.getElementById(elId); if (!el) return; let sx = 0, sy = 0; el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true }); el.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) onSwipe(dx < 0 ? 1 : -1); }, { passive: true }); }
+  bindSwipe("page-pins", d => changePinnedSubPage(d));
+  bindSwipe("page-results", d => changeResultsSubPage(d));
+  (function() { const st = document.getElementById("radoiWaveStage"); if (!st) return; let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target && e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) handleStagePrevAction(); else handleStageNextAction(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytOverlayHud"); if (h && h.classList.contains("visible")) h.classList.remove("visible"); else revealYoutubeHud(); }, 280); } }); })();
 
-  (function bindStageTaps() {
-    const st = document.getElementById("radoiWaveStage");
-    if (!st) return;
-    let lastTap = 0, tapTimer = null;
-    st.addEventListener("pointerup", (e) => {
-      if (e.target && e.target.closest("button")) return;
-      const now = Date.now(), rect = st.getBoundingClientRect(), isLeft = (e.clientX - rect.left) < rect.width / 2;
-      if (now - lastTap < 320) {
-        if (tapTimer) clearTimeout(tapTimer);
-        lastTap = 0;
-        if (isLeft) handleStagePrevAction(); else handleStageNextAction();
-      } else {
-        lastTap = now;
-        tapTimer = setTimeout(() => {
-          const hud = document.getElementById("ytOverlayHud");
-          if (hud && hud.classList.contains("visible")) hud.classList.remove("visible");
-          else revealYoutubeHud();
-        }, 300);
-      }
-    });
-  })();
-
-  (function initDefaultTheme() {
-    const saved = localStorage.getItem("radoi_theme") || "wireframe";
-    if (typeof applyAppTheme === "function") applyAppTheme(saved);
-    else document.body.className = saved === "wireframe" ? "theme-wireframe" : (saved === "light" ? "theme-light" : "");
-  })();
 </script>
