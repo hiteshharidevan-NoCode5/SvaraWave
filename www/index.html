@@ -529,7 +529,12 @@
     <div class="row-between" style="margin-bottom:6px;flex-shrink:0;"><strong style="font-size:14px;" id="pinnedPageHeader">📌 General • Page 1/1</strong>
       <div style="display:flex;gap:5px;"><button class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="promptAddCategoryPage()">+ Category</button><button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="togglePagedPinEdit()">✏️ Edit</button></div>
     </div>
-    <div id="catTabsBar" class="cat-tabs-bar"></div><div id="pagedTilesGrid" class="paged-grid-6"></div>
+    <div id="catTabsBar" class="cat-tabs-bar"></div>
+      <div id="catEditControls" style="display:none; gap:5px; flex-wrap:wrap; margin-bottom:8px; flex-shrink:0;">
+        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="moveActiveCategory(-1)">◀ Move Tab Left</button>
+        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="moveActiveCategory(1)">Move Tab Right ▶</button>
+        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="renameActiveCategory()">✎ Rename Tab</button>
+      </div><div id="pagedTilesGrid" class="paged-grid-6"></div>
     <div class="page-dots-bar"><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(-1)">◀ Prev</button><div id="pageDotsContainer" style="display:flex;gap:6px;align-items:center;"></div><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(1)">Next ▶</button></div>
   </section></div>
   <!-- PAGE 5: PLAYING -->
@@ -578,7 +583,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.30", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.31", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1689,7 +1694,7 @@
   const _origSong = playDirectSongTrack;
   playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
 
-  // --- v1.0.30 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
+  // --- v1.0.31 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
   let liveStreamWatchdog = null;
   playDirectLiveStream = function(name, url) {
     if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
@@ -1725,5 +1730,112 @@
         }
       }
     }, 6000);
+  };
+
+  // --- v1.0.31: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
+  function moveActiveCategory(delta) {
+    const cats = getCategoryList();
+    const idx = cats.indexOf(activePinCategory);
+    if (idx === -1) return;
+    const target = idx + delta;
+    if (target < 0 || target >= cats.length) return;
+    [cats[idx], cats[target]] = [cats[target], cats[idx]];
+    saveCategoryList(cats);
+    renderPagedPins();
+  }
+
+  function renameActiveCategory() {
+    const oldName = activePinCategory;
+    const next = prompt("Rename category '" + oldName + "' to:", oldName);
+    if (!next || !next.trim() || next.trim() === oldName) return;
+    const clean = next.trim();
+    const cats = getCategoryList().map(c => c === oldName ? clean : c);
+    saveCategoryList([...new Set(cats)]);
+    const pins = getPinnedStations();
+    pins.forEach(p => { if ((p.category || "General") === oldName) p.category = clean; });
+    savePinnedStations(pins);
+    activePinCategory = clean;
+    renderPagedPins();
+    showToast('Renamed to "' + clean + '"');
+  }
+
+  const _origRenderPagedPins = renderPagedPins;
+  renderPagedPins = function() {
+    _origRenderPagedPins();
+    const ctrl = document.getElementById("catEditControls");
+    if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
+  };
+
+  // Auto-heal stale pinned radio stream URLs by re-fetching fresh url_resolved from RadioBrowser
+  async function healAndPlayPinnedRadio(globalIdx) {
+    const list = getPinnedStations();
+    const item = list[globalIdx];
+    if (!item) return;
+    let healed = false;
+    const tryHeal = async () => {
+      if (healed) return;
+      healed = true;
+      showToast("Refreshing live stream link for " + item.name + "...");
+      try {
+        const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=5&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
+        const hits = await res.json();
+        const fresh = Array.isArray(hits) && hits.find(h => (h.url_resolved || h.url));
+        if (fresh) {
+          const freshUrl = fresh.url_resolved || fresh.url;
+          item.url = freshUrl;
+          savePinnedStations(list);
+          state.stations = list.filter(x => x.type !== "song");
+          const rIdx = Math.max(0, state.stations.findIndex(x => x.name === item.name));
+          _origPlayStationAt(rIdx);
+          showToast("Updated & playing " + item.name);
+        } else {
+          showToast("Station offline right now");
+        }
+      } catch (e) {}
+    };
+    const timer = setTimeout(() => { if (audio.paused || audio.readyState < 2) tryHeal(); }, 4500);
+    audio.addEventListener("playing", () => clearTimeout(timer), { once: true });
+    audio.addEventListener("error", () => { clearTimeout(timer); tryHeal(); }, { once: true });
+  }
+
+  const _origPlayPinnedItem = playPagedPinnedItem;
+  playPagedPinnedItem = function(globalIdx) {
+    const list = getPinnedStations(), item = list[globalIdx];
+    _origPlayPinnedItem(globalIdx);
+    if (item && item.type !== "song") {
+      syncBluetoothMediaSession(item.name, "Live Radio");
+      healAndPlayPinnedRadio(globalIdx);
+    } else if (item) {
+      syncBluetoothMediaSession(item.name, item.artist || "On-Demand");
+    }
+  };
+
+  // Live Radio Stop/Resume: Never replay buffered past audio; jump straight to current live broadcast
+  let lastLiveRadioUrl = "";
+  const _origTogglePlay = togglePlay;
+  togglePlay = function() {
+    if (state.appMode === "radio") {
+      const btn = document.getElementById("playPauseBtn");
+      if (!audio.paused) {
+        lastLiveRadioUrl = (currentActiveStation && currentActiveStation.url) || audio.src;
+        audio.pause();
+        audio.removeAttribute("src");
+        audio.load();
+        if (btn) btn.textContent = "▶ Play";
+        if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "paused";
+      } else {
+        const liveBase = (currentActiveStation && currentActiveStation.url) || lastLiveRadioUrl;
+        if (liveBase) {
+          const sep = liveBase.includes("?") ? "&" : "?";
+          audio.src = liveBase + sep + "_live=" + Date.now();
+          audio.play().catch(() => {});
+          if (btn) btn.textContent = "⏸ Pause";
+          if ("mediaSession" in navigator) navigator.mediaSession.playbackState = "playing";
+        }
+      }
+      return;
+    }
+    _origTogglePlay();
+    if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
   };
 </script>

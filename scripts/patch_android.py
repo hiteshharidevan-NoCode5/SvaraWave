@@ -90,6 +90,48 @@ if "STREAM_MUSIC" not in txt:
     idx = txt.rfind("}")
     txt = txt[:idx] + bt_code
 
+
+if "MediaSession" not in txt:
+    native_ms = '''
+    private android.media.session.MediaSession radoiMediaSession;
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        if (radoiMediaSession == null) {
+            radoiMediaSession = new android.media.session.MediaSession(this, "RADoiSession");
+            radoiMediaSession.setFlags(
+                android.media.session.MediaSession.FLAG_HANDLES_MEDIA_BUTTONS |
+                android.media.session.MediaSession.FLAG_HANDLES_TRANSPORT_CONTROLS
+            );
+            radoiMediaSession.setCallback(new android.media.session.MediaSession.Callback() {
+                @Override public void onPlay() { runOnUiThread(() -> { if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("togglePlay && togglePlay()", null); }); }
+                @Override public void onPause() { runOnUiThread(() -> { if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("togglePlay && togglePlay()", null); }); }
+                @Override public void onStop() { runOnUiThread(() -> { if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("togglePlay && togglePlay()", null); }); }
+                @Override public void onSkipToNext() { runOnUiThread(() -> { if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("skipCurrent && skipCurrent()", null); }); }
+                @Override public void onSkipToPrevious() { runOnUiThread(() -> { if (bridge != null && bridge.getWebView() != null) bridge.getWebView().evaluateJavascript("prevChannelOrTrack && prevChannelOrTrack()", null); }); }
+            });
+            android.media.session.PlaybackState state = new android.media.session.PlaybackState.Builder()
+                .setActions(
+                    android.media.session.PlaybackState.ACTION_PLAY |
+                    android.media.session.PlaybackState.ACTION_PAUSE |
+                    android.media.session.PlaybackState.ACTION_PLAY_PAUSE |
+                    android.media.session.PlaybackState.ACTION_STOP |
+                    android.media.session.PlaybackState.ACTION_SKIP_TO_NEXT |
+                    android.media.session.PlaybackState.ACTION_SKIP_TO_PREVIOUS
+                )
+                .setState(android.media.session.PlaybackState.STATE_PLAYING, 0, 1.0f)
+                .build();
+            radoiMediaSession.setPlaybackState(state);
+            radoiMediaSession.setActive(true);
+        }
+    }
+}
+'''
+    idx = txt.rfind("}")
+    txt = txt[:idx] + native_ms
+
 with open(p, "w", encoding="utf-8") as f:
     f.write(txt)
 print("scripts/patch_android.py verified!")
