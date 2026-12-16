@@ -492,6 +492,79 @@
   .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   #unifiedOptionsList { display: flex !important; flex-direction: column !important; gap: 7px; overflow: hidden !important; touch-action: pan-y; user-select: none; padding-bottom: 4px !important; }
   .results-pager-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 0 64px 0; flex-shrink: 0; }
+
+  /* System-Wide Fat-Thumb Touch Targets (48px+ Minimum Height & Generous Gaps) */
+  button, .ctrl-btn, .badge-btn, .primary-btn, .cat-tab-pill, .chip {
+    min-height: 48px !important;
+    padding: 11px 14px !important;
+    font-size: 13px !important;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .bottom-nav { height: 68px !important; }
+  .nav-tab { min-height: 60px !important; font-size: 12px !important; }
+  .wrap { padding-bottom: 74px !important; }
+  .slim-minibar { bottom: 70px !important; min-height: 48px !important; }
+  .pin-tile { min-height: 86px !important; padding: 12px !important; }
+  .item-row { min-height: 62px !important; padding: 10px 12px !important; }
+
+  /* Full-Height Expandable Now Playing Card (Bottom-Anchored One-Hand Controls) */
+  #swipePlayerCard {
+    display: flex !important;
+    flex-direction: column !important;
+    justify-content: space-between !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    padding: 14px !important;
+    overflow: hidden !important;
+  }
+
+  /* Centered Dynamic Music Wave Visualizer */
+  .wave-stage {
+    flex: 1 1 auto;
+    min-height: 64px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    margin: 8px 0;
+  }
+  .wave-bars {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 6px;
+    height: 46px;
+  }
+  .wave-bar {
+    width: 6px;
+    height: 8px;
+    border-radius: 999px;
+    background: #2dd4bf;
+    opacity: 0.45;
+    transition: height 0.2s ease, opacity 0.2s ease;
+  }
+  body.theme-wireframe .wave-bar { background: #ffffff !important; }
+  body.theme-light .wave-bar { background: #0d9488 !important; }
+  .wave-stage.is-playing .wave-bar {
+    opacity: 1;
+    animation: radoiWavePulse 0.85s ease-in-out infinite alternate;
+  }
+  .wave-stage.is-playing .wave-bar:nth-child(1) { animation-delay: 0.05s; }
+  .wave-stage.is-playing .wave-bar:nth-child(2) { animation-delay: 0.22s; }
+  .wave-stage.is-playing .wave-bar:nth-child(3) { animation-delay: 0.38s; }
+  .wave-stage.is-playing .wave-bar:nth-child(4) { animation-delay: 0.12s; }
+  .wave-stage.is-playing .wave-bar:nth-child(5) { animation-delay: 0.31s; }
+  .wave-stage.is-playing .wave-bar:nth-child(6) { animation-delay: 0.18s; }
+  .wave-stage.is-playing .wave-bar:nth-child(7) { animation-delay: 0.42s; }
+  @keyframes radoiWavePulse {
+    0% { height: 10px; }
+    50% { height: 42px; }
+    100% { height: 18px; }
+  }
 </style>
 </head>
 <body>
@@ -542,7 +615,13 @@
     <div><div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex;gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
       <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px;font-size:13px;">Swipe left or right to switch</div></div>
     </div>
-    <div class="swipe-hint">⇄ Swipe Left for Next • Swipe Right for Previous</div>
+    <div class="wave-stage" id="radoiWaveStage">
+        <div class="wave-bars">
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+          <span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span><span class="wave-bar"></span>
+        </div>
+        <div class="swipe-hint" id="waveStatusText" style="margin:0;">⇄ Swipe Left for Next • Swipe Right for Previous</div>
+      </div>
     <div><div class="progress-wrap" id="progressSection" style="display:none;margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
       <div class="controls" style="grid-template-columns:repeat(3,1fr);gap:8px;"><button class="ctrl-btn" onclick="prevChannelOrTrack()">⏮ Prev</button><button class="ctrl-btn play" id="playPauseBtn" onclick="togglePlay()">▶ Play</button><button class="ctrl-btn skip" onclick="skipCurrent()">⏭ Next</button></div>
       <div class="controls" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"><button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex;justify-content:center;" onclick="pinCurrentToActiveCategory()">📌 Pin</button><button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button><button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button></div>
@@ -583,7 +662,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.32", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.33", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1694,7 +1773,7 @@
   const _origSong = playDirectSongTrack;
   playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
 
-  // --- v1.0.32 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
+  // --- v1.0.33 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
   let liveStreamWatchdog = null;
   playDirectLiveStream = function(name, url) {
     if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
@@ -1732,7 +1811,7 @@
     }, 6000);
   };
 
-  // --- v1.0.32: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
+  // --- v1.0.33: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
   function moveActiveCategory(delta) {
     const cats = getCategoryList();
     const idx = cats.indexOf(activePinCategory);
@@ -1839,7 +1918,7 @@
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
   };
 
-  // --- v1.0.32: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
+  // --- v1.0.33: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
   function fadeOutAndStopAllAudio() {
     return new Promise((resolve) => {
       let step = 0;
@@ -1919,4 +1998,84 @@
       tryFreshAudiusTrack();
     });
   };
+
+  // --- v1.0.33: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
+  let streamGenId = 0;
+
+  function setWaveVisualState(active, label) {
+    const stage = document.getElementById("radoiWaveStage");
+    const txt = document.getElementById("waveStatusText");
+    if (stage) stage.classList.toggle("is-playing", !!active);
+    if (txt && label) txt.textContent = label;
+  }
+
+  function hardStopAllStreams() {
+    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
+    try {
+      audio.pause();
+      audio.removeAttribute("src");
+      audio.load();
+      audio.volume = 1.0;
+    } catch (e) {}
+    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(1.0); } catch (e) {}
+  }
+
+  // Intelligent fade: ducks outgoing stream while new channel tunes in, then fades out & cuts the moment new audio begins
+  function intelligentSwitchFade(startNewStreamFn) {
+    const myGen = ++streamGenId;
+    setWaveVisualState(false, "Tuning new channel...");
+    // Duck current stream to 25% immediately so user hears transition feedback without overlap
+    try { if (audio && !audio.paused) audio.volume = 0.25; } catch (e) {}
+    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(0.25); } catch (e) {}
+
+    // Smoothly finish fading out the outgoing stream over 180ms right as the new stream takes over
+    let step = 0;
+    const iv = setInterval(() => {
+      if (myGen !== streamGenId) { clearInterval(iv); return; }
+      step++;
+      const v = Math.max(0, 0.25 * (1 - step / 4));
+      try { if (audio && !audio.paused) audio.volume = v; } catch (e) {}
+      try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(v); } catch (e) {}
+      if (step >= 4) {
+        clearInterval(iv);
+        if (myGen !== streamGenId) return;
+        hardStopAllStreams();
+        startNewStreamFn(myGen);
+      }
+    }, 45);
+  }
+
+  // Override station switcher, Next/Prev, and song playback to use intelligentSwitchFade + generation lock
+  _origPlayStationAt = function(idx) {
+    intelligentSwitchFade((gen) => {
+      if (gen !== streamGenId) return;
+      _v31PlayStationAt(idx);
+    });
+  };
+
+  const _origSkipCurrent = skipCurrent;
+  skipCurrent = function() {
+    hardStopAllStreams();
+    _origSkipCurrent();
+  };
+
+  const _origPrevChannel = prevChannelOrTrack;
+  prevChannelOrTrack = function() {
+    hardStopAllStreams();
+    _origPrevChannel();
+  };
+
+  const _v32PlayDirectSong = playDirectSongTrack;
+  playDirectSongTrack = function(title, artist, url) {
+    intelligentSwitchFade((gen) => {
+      if (gen !== streamGenId) return;
+      _v32PlayDirectSong(title, artist, url);
+    });
+  };
+
+  // Sync wave visualizer in real time with audio events
+  audio.addEventListener("playing", () => setWaveVisualState(true, "● Live Signal Active • Swipe ⇄"));
+  audio.addEventListener("pause", () => setWaveVisualState(false, "Paused • Swipe Left or Right ⇄"));
+  audio.addEventListener("waiting", () => setWaveVisualState(false, "Buffering stream..."));
+  audio.addEventListener("error", () => setWaveVisualState(false, "Signal interrupted • Swipe ⇄"));
 </script>
