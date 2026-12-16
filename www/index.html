@@ -670,7 +670,7 @@
   .tap-feedback-pill.show { opacity: 1; }
 </style>
 </head>
-<body>
+<body class="theme-wireframe">
 <div class="app">
   <header class="glass">
     <div class="brand">
@@ -773,7 +773,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.36", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.37", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1884,7 +1884,7 @@
   const _origSong = playDirectSongTrack;
   playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
 
-  // --- v1.0.36 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
+  // --- v1.0.37 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
   let liveStreamWatchdog = null;
   playDirectLiveStream = function(name, url) {
     if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
@@ -1922,7 +1922,7 @@
     }, 6000);
   };
 
-  // --- v1.0.36: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
+  // --- v1.0.37: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
   function moveActiveCategory(delta) {
     const cats = getCategoryList();
     const idx = cats.indexOf(activePinCategory);
@@ -2029,7 +2029,7 @@
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
   };
 
-  // --- v1.0.36: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
+  // --- v1.0.37: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
   function fadeOutAndStopAllAudio() {
     return new Promise((resolve) => {
       let step = 0;
@@ -2110,7 +2110,7 @@
     });
   };
 
-  // --- v1.0.36: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
+  // --- v1.0.37: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
   let streamGenId = 0;
 
   function setWaveVisualState(active, label) {
@@ -2190,7 +2190,7 @@
   audio.addEventListener("waiting", () => setWaveVisualState(false, "Buffering stream..."));
   audio.addEventListener("error", () => setWaveVisualState(false, "Signal interrupted • Swipe ⇄"));
 
-  // --- v1.0.36: Sine Wave Sync + YouTube Translucent HUD + Double-Tap Left/Right + Stable Volume + Song Loop ---
+  // --- v1.0.37: Sine Wave Sync + YouTube Translucent HUD + Double-Tap Left/Right + Stable Volume + Song Loop ---
   let stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
   let songLoopMode = "off"; // "off" | "one" | "all"
   let hudHideTimer = null;
@@ -2347,7 +2347,7 @@
     });
   })();
 
-  // --- v1.0.36: Direct Responsive Pinned Tile Tap + Silent Stream Healing ---
+  // --- v1.0.37: Direct Responsive Pinned Tile Tap + Silent Stream Healing ---
   playPagedPinnedItem = async function(globalIdx) {
     const list = getPinnedStations();
     const item = list[globalIdx];
@@ -2418,7 +2418,7 @@
     }, 4200);
   };
 
-  // --- v1.0.36 Clean Core Engine ---
+  // --- v1.0.37 Clean Core Engine ---
   let streamGenId = 0, lastLiveUrl = "", stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
   let songLoopMode = "off", hudHideTimer = null;
 
@@ -2609,5 +2609,11 @@
         }, 300);
       }
     });
+  })();
+
+  (function initDefaultTheme() {
+    const saved = localStorage.getItem("radoi_theme") || "wireframe";
+    if (typeof applyAppTheme === "function") applyAppTheme(saved);
+    else document.body.className = saved === "wireframe" ? "theme-wireframe" : (saved === "light" ? "theme-light" : "");
   })();
 </script>
