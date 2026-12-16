@@ -773,7 +773,7 @@
 <div class="status-toast" id="toast"></div>
 <audio id="audioEl" crossorigin="anonymous"></audio>
 <script>
-  const APP_VERSION = "1.0.35", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
+  const APP_VERSION = "1.0.36", GITHUB_REPO = "hiteshharidevan-NoCode5/RADoi";
   let state = { appMode:"tracks", storageMode:"incognito", linkedEmail:"", scriptMode:"orig", seedQuery:"", moodTag:"soulful", energyBias:0.5, queue:[], stations:[], currentIndex:-1, trackStartTime:0, history:[], audiusHost:"https://discoveryprovider.audius.co" };
   const PRESET_LYRICS = {
     "hazaaron": [
@@ -1884,7 +1884,7 @@
   const _origSong = playDirectSongTrack;
   playDirectSongTrack = function(t, a, u) { _origSong(t, a, u); syncBluetoothMediaSession(t, a); };
 
-  // --- v1.0.35 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
+  // --- v1.0.36 Fix: Route Searched Live Radio Through Native/Proxy Engine + Auto-Skip Silent Streams ---
   let liveStreamWatchdog = null;
   playDirectLiveStream = function(name, url) {
     if (liveStreamWatchdog) { clearTimeout(liveStreamWatchdog); liveStreamWatchdog = null; }
@@ -1922,7 +1922,7 @@
     }, 6000);
   };
 
-  // --- v1.0.35: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
+  // --- v1.0.36: Category Reorder/Rename + Auto-Heal Expired Radio Pins + Live-Edge Resume ---
   function moveActiveCategory(delta) {
     const cats = getCategoryList();
     const idx = cats.indexOf(activePinCategory);
@@ -2029,7 +2029,7 @@
     if ("mediaSession" in navigator) navigator.mediaSession.playbackState = audio.paused ? "paused" : "playing";
   };
 
-  // --- v1.0.35: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
+  // --- v1.0.36: Unified Dual-Engine Stop + Smooth 250ms Fade-Out + Pinned Song Healing ---
   function fadeOutAndStopAllAudio() {
     return new Promise((resolve) => {
       let step = 0;
@@ -2110,7 +2110,7 @@
     });
   };
 
-  // --- v1.0.35: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
+  // --- v1.0.36: Intelligent Tune-Aware Cross-Fade + Generation Lock + Wave Visualizer Sync ---
   let streamGenId = 0;
 
   function setWaveVisualState(active, label) {
@@ -2190,7 +2190,7 @@
   audio.addEventListener("waiting", () => setWaveVisualState(false, "Buffering stream..."));
   audio.addEventListener("error", () => setWaveVisualState(false, "Signal interrupted • Swipe ⇄"));
 
-  // --- v1.0.35: Sine Wave Sync + YouTube Translucent HUD + Double-Tap Left/Right + Stable Volume + Song Loop ---
+  // --- v1.0.36: Sine Wave Sync + YouTube Translucent HUD + Double-Tap Left/Right + Stable Volume + Song Loop ---
   let stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
   let songLoopMode = "off"; // "off" | "one" | "all"
   let hudHideTimer = null;
@@ -2347,7 +2347,7 @@
     });
   })();
 
-  // --- v1.0.35: Direct Responsive Pinned Tile Tap + Silent Stream Healing ---
+  // --- v1.0.36: Direct Responsive Pinned Tile Tap + Silent Stream Healing ---
   playPagedPinnedItem = async function(globalIdx) {
     const list = getPinnedStations();
     const item = list[globalIdx];
@@ -2417,4 +2417,197 @@
       }
     }, 4200);
   };
+
+  // --- v1.0.36 Clean Core Engine ---
+  let streamGenId = 0, lastLiveUrl = "", stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
+  let songLoopMode = "off", hudHideTimer = null;
+
+  function moveActiveCategory(delta) {
+    const cats = getCategoryList(), idx = cats.indexOf(activePinCategory);
+    if (idx === -1 || idx + delta < 0 || idx + delta >= cats.length) return;
+    [cats[idx], cats[idx + delta]] = [cats[idx + delta], cats[idx]];
+    saveCategoryList(cats); renderPagedPins();
+  }
+
+  function renameActiveCategory() {
+    const oldName = activePinCategory, next = prompt("Rename '" + oldName + "' to:", oldName);
+    if (!next || !next.trim() || next.trim() === oldName) return;
+    const clean = next.trim();
+    saveCategoryList([...new Set(getCategoryList().map(c => c === oldName ? clean : c))]);
+    const pins = getPinnedStations();
+    pins.forEach(p => { if ((p.category || "General") === oldName) p.category = clean; });
+    savePinnedStations(pins); activePinCategory = clean; renderPagedPins();
+  }
+
+  const _baseRenderPins = renderPagedPins;
+  renderPagedPins = function() {
+    _baseRenderPins();
+    const ctrl = document.getElementById("catEditControls");
+    if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
+  };
+
+  function setWaveVisualState(active, label) {
+    const st = document.getElementById("radoiWaveStage"), tx = document.getElementById("waveStatusText");
+    if (st) st.classList.toggle("is-playing", !!active);
+    if (tx && label) tx.textContent = label;
+    const ob = document.getElementById("overlayPlayBtn");
+    if (ob) ob.textContent = active ? "⏸" : "▶";
+  }
+
+  function stopAllAudioClean() {
+    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
+    try { audio.pause(); audio.removeAttribute("src"); audio.load(); audio.volume = 1.0; } catch (e) {}
+  }
+
+  function startStreamDirect(name, url, isSong, artist) {
+    const myGen = ++streamGenId;
+    stopAllAudioClean();
+    currentActiveStation = { name: name, url: url, country: artist || (isSong ? "Song" : "Live FM") };
+    lastLiveUrl = url;
+    document.getElementById("npModeTag").textContent = isSong ? "ON-DEMAND SONG" : "LIVE 24/7 FM";
+    document.getElementById("npTitle").textContent = name;
+    document.getElementById("npArtist").textContent = artist || (isSong ? "On-Demand" : "Live Radio");
+    const mini = document.getElementById("slimMiniBar"), mt = document.getElementById("miniBarTitle");
+    if (mini && mt) { mt.textContent = name; mini.classList.add("visible"); }
+    const lb = document.getElementById("loopModeBtn");
+    if (lb) lb.style.display = isSong ? "inline-flex" : "none";
+
+    setWaveVisualState(true, isSong ? "♪ Playing • Double-tap ↺10s / 10s↻" : "● Live Signal • Tap for controls");
+    if (!isSong && window.RADoiNativeAudio && window.RADoiNativeAudio.play) {
+      try { window.RADoiNativeAudio.play(url, name); } catch (e) {}
+    } else {
+      audio.src = url;
+      audio.play().catch(() => {});
+    }
+    if (typeof syncBluetoothMediaSession === "function") syncBluetoothMediaSession(name, artist || "RADoi");
+    return myGen;
+  }
+
+  playPagedPinnedItem = async function(globalIdx) {
+    const list = getPinnedStations(), item = list[globalIdx];
+    if (!item) return;
+    const isSong = item.type === "song";
+    state.appMode = isSong ? "tracks" : "radio";
+    state.stations = list.filter(x => (isSong ? x.type === "song" : x.type !== "song")).map(x => ({ name: x.name, url: x.url, country: x.artist || "" }));
+    const gen = startStreamDirect(item.name, item.url, isSong, item.artist || "");
+    showToast("▶ " + item.name);
+
+    // Background auto-heal if saved RadioBrowser stream expired
+    if (!isSong) {
+      setTimeout(async () => {
+        if (gen !== streamGenId) return;
+        const nativeOk = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
+        if (!nativeOk && (audio.paused || audio.readyState < 2)) {
+          try {
+            const r = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=3&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
+            const hits = await r.json();
+            const fresh = Array.isArray(hits) && hits[0] && (hits[0].url_resolved || hits[0].url);
+            if (fresh && gen === streamGenId) {
+              item.url = fresh; savePinnedStations(list);
+              startStreamDirect(item.name, fresh, false, item.artist || "");
+            }
+          } catch (e) {}
+        }
+      }, 4200);
+    }
+  };
+
+  playDirectLiveStream = function(n, u) {
+    state.appMode = "radio";
+    if (Array.isArray(cachedRadioHits) && cachedRadioHits.length) {
+      state.stations = cachedRadioHits.map(s => ({ name: (s.name || "Radio").trim(), url: s.url_resolved || s.url || "", country: s.country || "Live FM" })).filter(x => x.url);
+    }
+    startStreamDirect(n, u, false, "Live FM");
+  };
+
+  playDirectSongTrack = function(t, a, u) {
+    state.appMode = "tracks";
+    startStreamDirect(t, u, true, a);
+  };
+
+  togglePlay = function() {
+    const hudBtn = document.getElementById("overlayPlayBtn");
+    const wasPlaying = hudBtn && hudBtn.textContent === "⏸";
+    if (wasPlaying) {
+      stopAllAudioClean();
+      setWaveVisualState(false, "Paused • Tap ▶ to resume");
+    } else if (currentActiveStation && currentActiveStation.url) {
+      const sep = currentActiveStation.url.includes("?") ? "&" : "?";
+      const liveUrl = state.appMode === "radio" ? (currentActiveStation.url + sep + "_live=" + Date.now()) : currentActiveStation.url;
+      startStreamDirect(currentActiveStation.name, liveUrl, state.appMode === "tracks", currentActiveStation.country);
+    }
+  };
+
+  function stepPlaylist(delta) {
+    if (!Array.isArray(state.stations) || !state.stations.length) return;
+    const curIdx = state.stations.findIndex(s => currentActiveStation && (s.url === currentActiveStation.url || s.name === currentActiveStation.name));
+    const nextIdx = ((curIdx >= 0 ? curIdx : 0) + delta + state.stations.length) % state.stations.length;
+    const next = state.stations[nextIdx];
+    if (next) startStreamDirect(next.name, next.url, state.appMode === "tracks", next.country || "");
+  }
+  skipCurrent = () => stepPlaylist(1);
+  prevChannelOrTrack = () => stepPlaylist(-1);
+
+  function revealYoutubeHud() {
+    const hud = document.getElementById("ytOverlayHud");
+    if (!hud) return;
+    hud.classList.add("visible");
+    if (hudHideTimer) clearTimeout(hudHideTimer);
+    hudHideTimer = setTimeout(() => hud.classList.remove("visible"), 3000);
+  }
+
+  function showTapBadge(txt) {
+    const p = document.getElementById("tapFeedbackPill");
+    if (!p) return;
+    p.textContent = txt; p.classList.add("show");
+    setTimeout(() => p.classList.remove("show"), 750);
+  }
+
+  function handleStagePrevAction() {
+    revealYoutubeHud();
+    if (state.appMode === "tracks") { audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); showTapBadge("↺ 10s"); }
+    else { prevChannelOrTrack(); showTapBadge("⏮ Prev Channel"); }
+  }
+
+  function handleStageNextAction() {
+    revealYoutubeHud();
+    if (state.appMode === "tracks") { audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : audio.currentTime + 10, (audio.currentTime || 0) + 10); showTapBadge("10s ↻"); }
+    else { skipCurrent(); showTapBadge("Next Channel ⏭"); }
+  }
+
+  function cycleSongLoopMode() {
+    songLoopMode = songLoopMode === "off" ? "one" : (songLoopMode === "one" ? "all" : "off");
+    audio.loop = (songLoopMode === "one");
+    const b = document.getElementById("loopModeBtn");
+    if (b) b.textContent = songLoopMode === "one" ? "🔂 Loop: 1" : (songLoopMode === "all" ? "🔁 Loop: All" : "🔁 Loop: Off");
+  }
+
+  function toggleStableVolume() {
+    stableVolumeEnabled = !stableVolumeEnabled;
+    localStorage.setItem("radoi_stable_vol", stableVolumeEnabled ? "true" : "false");
+    const b = document.getElementById("stableVolBtn");
+    if (b) b.textContent = stableVolumeEnabled ? "🔊 Stable Volume: On" : "🔈 Stable Volume: Off";
+  }
+
+  (function bindStageTaps() {
+    const st = document.getElementById("radoiWaveStage");
+    if (!st) return;
+    let lastTap = 0, tapTimer = null;
+    st.addEventListener("pointerup", (e) => {
+      if (e.target && e.target.closest("button")) return;
+      const now = Date.now(), rect = st.getBoundingClientRect(), isLeft = (e.clientX - rect.left) < rect.width / 2;
+      if (now - lastTap < 320) {
+        if (tapTimer) clearTimeout(tapTimer);
+        lastTap = 0;
+        if (isLeft) handleStagePrevAction(); else handleStageNextAction();
+      } else {
+        lastTap = now;
+        tapTimer = setTimeout(() => {
+          const hud = document.getElementById("ytOverlayHud");
+          if (hud && hud.classList.contains("visible")) hud.classList.remove("visible");
+          else revealYoutubeHud();
+        }, 300);
+      }
+    });
+  })();
 </script>
