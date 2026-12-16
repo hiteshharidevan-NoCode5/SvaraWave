@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.39</title>
+<title>RADoi • v1.0.40</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -52,14 +52,30 @@
   .nav-tab { border: none !important; border-radius: 0 !important; background: transparent !important; flex-direction: column; gap: 2px; font-size: 11px; min-height: 66px; }
   .nav-tab.active { background: rgba(13,148,136,0.25) !important; color: #2dd4bf !important; }
   body.theme-wireframe .nav-tab.active { background: #ffffff !important; color: #000000 !important; }
+
+  .silver-headline {
+    font-size: 22px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    background: linear-gradient(180deg, #ffffff 0%, #cfd4da 55%, #9aa1a9 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #d4d8dd;
+    line-height: 1.1;
+  }
+  body.theme-light .silver-headline {
+    background: linear-gradient(180deg, #64748b 0%, #475569 60%, #334155 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    color: #475569;
+  }
 </style>
 </head>
 <body class="theme-wireframe">
 <header>
-  <span style="font-size:24px;">📻</span>
   <div>
-    <strong style="font-size:17px;letter-spacing:0.5px;">RADoi</strong>
-    <div style="font-size:11px;opacity:0.75;">Radio Over Internet • v1.0.39</div>
+    <div class="silver-headline">R. oi</div>
+    <div style="font-size:11px;opacity:0.78;margin-top:2px;">Radio Over Internet</div>
   </div>
 </header>
 <div class="wrap">
