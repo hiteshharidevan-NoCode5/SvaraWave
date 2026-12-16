@@ -1,992 +1,344 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>RADoi — Privacy-First Dual-Mode Mood Radio</title>
-  <style>
-    :root {
-      --bg: #041316;
-      --bg-grad: radial-gradient(circle at 15% 10%, rgba(13, 148, 136, 0.25), transparent 45%),
-                 radial-gradient(circle at 85% 90%, rgba(6, 182, 212, 0.18), transparent 45%),
-                 #041316;
-      --glass: rgba(12, 36, 42, 0.62);
-      --glass-strong: rgba(15, 48, 56, 0.85);
-      --border: rgba(45, 212, 191, 0.22);
-      --teal: #2dd4bf;
-      --teal-deep: #0d9488;
-      --cyan: #22d3ee;
-      --text: #ecfeff;
-      --muted: #94b8be;
-      --danger: #fb7185;
-      --amber: #fbbf24;
-    }
-    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
-    body {
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      background: var(--bg-grad); color: var(--text); min-height: 100vh;
-      padding: 14px 14px 96px; line-height: 1.45;
-    }
-    .app { max-width: 680px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
-    .glass {
-      background: var(--glass); backdrop-filter: blur(18px); -webkit-backdrop-filter: blur(18px);
-      border: 1px solid var(--border); border-radius: 18px; padding: 14px 16px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
-    }
-    header { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .brand { display: flex; align-items: center; gap: 10px; }
-    .logo {
-      width: 36px; height: 36px; border-radius: 11px;
-      background: linear-gradient(135deg, var(--teal), var(--teal-deep));
-      display: grid; place-items: center; font-weight: 800; color: #032024; font-size: 18px;
-    }
-    .brand h1 { font-size: 18px; letter-spacing: 0.3px; }
-    .brand span { font-size: 11px; color: var(--teal); display: block; }
-    .top-actions { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
-    .badge-btn {
-      background: rgba(45, 212, 191, 0.12); border: 1px solid var(--border); color: var(--text);
-      font-size: 11px; padding: 6px 10px; border-radius: 999px; cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
-    }
-    .badge-btn.incognito { border-color: rgba(45, 212, 191, 0.5); color: var(--teal); }
-    .badge-btn.pro-active { border-color: rgba(251, 191, 36, 0.6); color: var(--amber); }
-    .badge-btn.update-ready { background: rgba(34, 211, 238, 0.25); border-color: var(--cyan); color: #fff; }
-    .mode-switch {
-      display: grid; grid-template-columns: 1fr 1fr; gap: 6px;
-      background: rgba(3, 18, 22, 0.7); padding: 5px; border-radius: 14px; border: 1px solid var(--border);
-    }
-    .mode-btn {
-      padding: 9px 10px; border: none; border-radius: 10px;
-      background: transparent; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer;
-    }
-    .mode-btn.active { background: linear-gradient(135deg, var(--teal-deep), #0e7490); color: #fff; }
-    .search-row { display: flex; gap: 8px; }
-    input[type="text"], input[type="email"] {
-      flex: 1; background: rgba(3, 18, 22, 0.75); border: 1px solid var(--border);
-      color: var(--text); padding: 11px 13px; border-radius: 12px; font-size: 14px; outline: none;
-    }
-    .primary-btn {
-      background: linear-gradient(135deg, var(--teal), var(--teal-deep)); color: #032024;
-      font-weight: 700; border: none; border-radius: 12px; padding: 0 16px; font-size: 13px; cursor: pointer;
-    }
-    .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 10px; }
-    .chip {
-      font-size: 11px; padding: 5px 10px; border-radius: 999px;
-      background: rgba(255,255,255,0.05); border: 1px solid rgba(45, 212, 191, 0.18);
-      color: var(--muted); cursor: pointer;
-    }
-    .np-header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
-    .np-tag { font-size: 11px; text-transform: uppercase; letter-spacing: 0.8px; color: var(--teal); font-weight: 700; }
-    .np-title { font-size: 19px; font-weight: 700; margin-top: 2px; }
-    .np-sub { font-size: 13px; color: var(--muted); }
-    .source-pill {
-      font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 6px;
-      background: rgba(45, 212, 191, 0.16); color: var(--teal); border: 1px solid rgba(45, 212, 191, 0.35);
-    }
-    .source-pill.preview { background: rgba(251, 191, 36, 0.14); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
-    .progress-wrap { margin: 12px 0 6px; }
-    .bar-bg { height: 5px; background: rgba(255,255,255,0.1); border-radius: 99px; overflow: hidden; cursor: pointer; }
-    .bar-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--teal), var(--cyan)); }
-    .time-row { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); margin-top: 4px; }
-    .controls { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; }
-    .ctrl-btn {
-      flex: 1; padding: 10px; border-radius: 12px; border: 1px solid var(--border);
-      background: rgba(255,255,255,0.05); color: var(--text); font-weight: 600; font-size: 13px; cursor: pointer;
-    }
-    .ctrl-btn.play { background: var(--teal); color: #032024; border: none; font-weight: 700; }
-    .ctrl-btn.skip { border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; }
-    .lyrics-tabs { display: flex; gap: 6px; margin-bottom: 10px; flex-wrap: wrap; }
-    .ltab {
-      font-size: 11px; padding: 5px 10px; border-radius: 8px;
-      border: 1px solid var(--border); background: transparent; color: var(--muted); cursor: pointer;
-    }
-    .ltab.active { background: rgba(45, 212, 191, 0.2); color: var(--teal); border-color: var(--teal); font-weight: 600; }
-    .lyrics-box {
-      max-height: 210px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px;
-      padding: 8px; background: rgba(3, 18, 22, 0.55); border-radius: 12px;
-    }
-    .lyric-line { font-size: 14px; color: var(--muted); padding: 3px 6px; border-radius: 6px; }
-    .lyric-line.active { color: #fff; font-weight: 700; background: rgba(45, 212, 191, 0.16); border-left: 3px solid var(--teal); }
-    .list-item {
-      display: flex; justify-content: space-between; align-items: center; gap: 10px;
-      padding: 9px 10px; border-radius: 11px; background: rgba(255,255,255,0.03);
-      border: 1px solid transparent; margin-top: 7px; cursor: pointer;
-    }
-    .list-item.current { border-color: var(--teal); background: rgba(45, 212, 191, 0.1); }
-    .li-meta { font-size: 11px; color: var(--muted); }
-    .drawer { display: none; flex-direction: column; gap: 10px; border-color: rgba(45, 212, 191, 0.45); background: var(--glass-strong); }
-    .drawer.open { display: flex; }
-    .row-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .small { font-size: 12px; color: var(--muted); }
-    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
-    .status-toast {
-      position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%);
-      background: #06282e; border: 1px solid var(--teal); color: var(--text);
-      padding: 9px 16px; border-radius: 999px; font-size: 12px; z-index: 99;
-      opacity: 0; pointer-events: none; transition: 0.25s;
-    }
-    .status-toast.show { opacity: 1; }
-  
-  /* Light Theme */
-  body.theme-light { background:#f1f5f9 !important; color:#0f172a !important; }
-  body.theme-light .glass { background:rgba(255,255,255,0.88) !important; border:1px solid rgba(13,148,136,0.22) !important; color:#0f172a !important; box-shadow:0 4px 16px rgba(15,23,42,0.06) !important; }
-  body.theme-light .np-title, body.theme-light strong { color:#0f172a !important; }
-  body.theme-light .np-sub, body.theme-light .small, body.theme-light .li-meta { color:#475569 !important; }
-  body.theme-light input { background:#ffffff !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
-  body.theme-light .chip, body.theme-light .ctrl-btn, body.theme-light .mode-btn, body.theme-light .badge-btn, body.theme-light .ltab { background:#e2e8f0 !important; color:#0f172a !important; border:1px solid #cbd5e1 !important; }
-  body.theme-light .mode-btn.active, body.theme-light .primary-btn, body.theme-light .ctrl-btn.play, body.theme-light .ltab.active { background:#0d9488 !important; color:#ffffff !important; border-color:#0d9488 !important; }
-  body.theme-light .list-item { background:#f8fafc !important; border:1px solid #e2e8f0 !important; }
-  body.theme-light .lyrics-box { background:#f8fafc !important; color:#1e293b !important; }
-
-  /* Wireframe Monochrome Theme */
-  body.theme-wireframe { background:#0a0a0a !important; color:#f5f5f5 !important; font-family:ui-monospace, SFMono-Regular, Menlo, monospace !important; }
-  body.theme-wireframe .glass { background:#0a0a0a !important; border:1.5px dashed #a3a3a3 !important; border-radius:4px !important; box-shadow:none !important; backdrop-filter:none !important; }
-  body.theme-wireframe .np-title, body.theme-wireframe strong, body.theme-wireframe .np-tag { color:#ffffff !important; letter-spacing:0.03em; }
-  body.theme-wireframe .np-sub, body.theme-wireframe .small, body.theme-wireframe .li-meta { color:#a3a3a3 !important; }
-  body.theme-wireframe input { background:#0a0a0a !important; color:#ffffff !important; border:1.5px solid #ffffff !important; border-radius:2px !important; }
-  body.theme-wireframe .chip, body.theme-wireframe .ctrl-btn, body.theme-wireframe .mode-btn, body.theme-wireframe .badge-btn, body.theme-wireframe .ltab { background:#0a0a0a !important; color:#f5f5f5 !important; border:1px solid #a3a3a3 !important; border-radius:2px !important; }
-  body.theme-wireframe .mode-btn.active, body.theme-wireframe .primary-btn, body.theme-wireframe .ctrl-btn.play, body.theme-wireframe .ltab.active { background:#ffffff !important; color:#0a0a0a !important; border:1.5px solid #ffffff !important; font-weight:700 !important; }
-  body.theme-wireframe .list-item { background:#0a0a0a !important; border:1px dashed #737373 !important; border-radius:2px !important; }
-  body.theme-wireframe .lyrics-box { background:#0a0a0a !important; border:1px solid #737373 !important; border-radius:2px !important; }
-  body.theme-wireframe img { filter:grayscale(100%) contrast(130%); }
-
-  /* Global Horizontal Overflow & Flex-Text Wrap Fix */
-  html, body { max-width:100vw !important; overflow-x:hidden !important; }
-  .app, .glass, #itemsList { max-width:100% !important; box-sizing:border-box !important; }
-  .list-item { max-width:100% !important; box-sizing:border-box !important; gap:10px !important; }
-  .list-item > div { min-width:0 !important; flex:1 1 auto !important; overflow-wrap:anywhere !important; word-break:break-word !important; }
-  .list-item > span { flex-shrink:0 !important; white-space:nowrap !important; }
-  .np-header > div:first-child { min-width:0 !important; flex:1 1 auto !important; overflow-wrap:anywhere !important; }
-
-  /* Multi-Page App Layout, 2-Column Pinned Grid & Full-Page Swipe Player */
-  body { padding-bottom: 108px !important; }
-  .app-page { display: none; animation: pageFade 0.15s ease-out; }
-  .app-page.active { display: block; }
-  @keyframes pageFade { from { opacity: 0.4; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
-
-  /* 2-Column Pinned Presets Grid (consistent across Teal, Light & Wireframe) */
-  .pinned-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
-    margin-top: 6px;
-  }
-  .pin-tile {
-    display: flex; flex-direction: column; justify-content: space-between;
-    padding: 10px; border-radius: 12px; min-height: 76px;
-    background: rgba(13, 148, 136, 0.14);
-    border: 1px solid rgba(45, 212, 191, 0.35);
-    cursor: pointer; user-select: none; min-width: 0;
-  }
-  .pin-tile-title {
-    font-size: 13px; font-weight: 700; line-height: 1.25;
-    display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
-    overflow: hidden; overflow-wrap: anywhere;
-  }
-  .pin-tile-actions {
-    display: flex; align-items: center; justify-content: space-between;
-    margin-top: 6px; font-size: 11px; opacity: 0.85;
-  }
-  body.theme-light .pin-tile { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
-  body.theme-wireframe .pin-tile { background: #0a0a0a !important; border: 1.5px dashed #a3a3a3 !important; border-radius: 2px !important; color: #ffffff !important; }
-
-  /* Full-Page Now Playing Card with Swipe Support */
-  .full-np-card {
-    min-height: calc(100vh - 155px);
-    display: flex; flex-direction: column; justify-content: space-between;
-    touch-action: pan-y;
-  }
-  .swipe-hint {
-    text-align: center; font-size: 11px; opacity: 0.7;
-    padding: 6px; border-radius: 8px;
-    border: 1px dashed rgba(45, 212, 191, 0.3);
-    margin: 10px 0;
-  }
-  body.theme-wireframe .swipe-hint { border-color: #737373 !important; border-radius: 2px !important; }
-
-  /* Slim Mini-Bar shown only when away from Now Playing page */
-  .slim-minibar {
-    position: fixed; left: 8px; right: 8px; bottom: 62px; height: 40px; z-index: 90;
-    display: none; align-items: center; justify-content: space-between; gap: 8px;
-    padding: 0 12px; border-radius: 10px;
-    background: rgba(6, 24, 28, 0.96); border: 1px solid rgba(45, 212, 191, 0.35);
-    backdrop-filter: blur(12px); cursor: pointer;
-  }
-  .slim-minibar.visible { display: flex; }
-  body.theme-light .slim-minibar { background: #ffffff !important; border: 1px solid #cbd5e1 !important; color: #0f172a !important; }
-  body.theme-wireframe .slim-minibar { background: #0a0a0a !important; border: 1.5px solid #ffffff !important; border-radius: 2px !important; color: #ffffff !important; }
-
-  .bottom-nav {
-    position: fixed; left: 0; right: 0; bottom: 0; height: 58px; z-index: 100;
-    display: grid; grid-template-columns: repeat(5, 1fr);
-    background: rgba(6, 24, 28, 0.96); backdrop-filter: blur(14px);
-    border-top: 1px solid rgba(45, 212, 191, 0.25);
-  }
-  .nav-tab {
-    background: transparent; border: none; color: #94a3b8;
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    gap: 2px; font-size: 10px; font-weight: 600; cursor: pointer; padding: 4px 1px;
-  }
-  .nav-tab .nav-ico { font-size: 15px; line-height: 1; }
-  .nav-tab.active { color: #2dd4bf; }
-
-  body.theme-light .bottom-nav { background: rgba(255, 255, 255, 0.96) !important; border-top: 1px solid #cbd5e1 !important; }
-  body.theme-light .nav-tab { color: #64748b !important; }
-  body.theme-light .nav-tab.active { color: #0d9488 !important; }
-  body.theme-wireframe .bottom-nav { background: #0a0a0a !important; border-top: 1.5px dashed #a3a3a3 !important; }
-  body.theme-wireframe .nav-tab { color: #a3a3a3 !important; font-family: inherit !important; }
-  body.theme-wireframe .nav-tab.active { color: #0a0a0a !important; background: #ffffff !important; }
-
-  /* Translucent Frosted Glass Wallpaper Pass-Through */
-  html, body { background: transparent !important; }
-  body { background: rgba(4, 21, 23, 0.52) !important; }
-  .glass { background: rgba(10, 34, 38, 0.62) !important; backdrop-filter: blur(18px) saturate(140%) !important; -webkit-backdrop-filter: blur(18px) saturate(140%) !important; }
-  .slim-minibar, .bottom-nav { background: rgba(6, 24, 28, 0.72) !important; backdrop-filter: blur(18px) !important; }
-
-  body.theme-light { background: rgba(241, 245, 249, 0.58) !important; }
-  body.theme-light .glass { background: rgba(255, 255, 255, 0.68) !important; backdrop-filter: blur(18px) !important; }
-  body.theme-light .slim-minibar, body.theme-light .bottom-nav { background: rgba(255, 255, 255, 0.78) !important; }
-
-  body.theme-wireframe { background: rgba(10, 10, 10, 0.58) !important; }
-  body.theme-wireframe .glass, body.theme-wireframe .pin-tile, body.theme-wireframe .slim-minibar, body.theme-wireframe .bottom-nav { background: rgba(10, 10, 10, 0.66) !important; backdrop-filter: blur(10px) !important; }
-
-  .pin-tile { position: relative; transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease; }
-  .pin-tile.lp-selected { transform: scale(1.03); border: 2px solid #2dd4bf !important; box-shadow: 0 0 0 3px rgba(45, 212, 191, 0.28) !important; z-index: 5; }
-  .pin-tile.lp-target { border: 1.5px dashed rgba(45, 212, 191, 0.75) !important; opacity: 0.92; }
-  body.theme-wireframe .pin-tile.lp-selected { border: 2px solid #ffffff !important; box-shadow: 0 0 0 2px #ffffff !important; }
-  body.theme-wireframe .pin-tile.lp-target { border: 1.5px dashed #ffffff !important; }
-
-  /* Serve-First Active Tile & Clean Novice Mode */
-  .pin-tile.is-playing {
-    border: 2px solid #2dd4bf !important;
-    background: rgba(13, 148, 136, 0.28) !important;
-    box-shadow: 0 0 16px rgba(45, 212, 191, 0.22);
-  }
-  body.theme-light .pin-tile.is-playing { border-color: #0d9488 !important; background: #ccfbf1 !important; }
-  body.theme-wireframe .pin-tile.is-playing { border: 2px solid #ffffff !important; background: #ffffff !important; color: #0a0a0a !important; }
-  body.theme-wireframe .pin-tile.is-playing * { color: #0a0a0a !important; }
-
-  .pin-tile-sub { font-size: 11px; opacity: 0.78; margin-top: 6px; display: flex; align-items: center; justify-content: space-between; }
-
-  /* 3-Tab Simplified Bottom Nav */
-  .bottom-nav { grid-template-columns: repeat(4, 1fr) !important; }
-
-  /* Optional Non-Blocking Novice Guide Card */
-  .guide-card {
-    margin-bottom: 10px;
-    padding: 10px 12px !important;
-    border: 1.5px solid rgba(45, 212, 191, 0.55) !important;
-    background: rgba(13, 148, 136, 0.16) !important;
-  }
-  body.theme-light .guide-card { background: #f0fdfa !important; border-color: #0d9488 !important; }
-  body.theme-wireframe .guide-card { background: #0a0a0a !important; border: 1.5px dashed #ffffff !important; }
-
-  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
-  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
+<title>RADoi • v1.0.39</title>
+<style>
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
+  body.theme-light { background: #f4f7f8; color: #0f172a; }
+  body.theme-wireframe { background: #0a0c0e; color: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  header { padding: 10px 14px; margin: 8px 10px 4px 10px; border-radius: 14px; border: 1px solid rgba(45,212,191,0.35); background: rgba(18,36,41,0.85); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  body.theme-wireframe header { border: 1.5px dashed #ffffff; background: #111317; border-radius: 10px; }
+  body.theme-light header { background: #ffffff; border-color: #cbd5e1; }
+  .wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 10px 74px 10px; overflow: hidden; }
   .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
   .app-page.active { display: flex; flex-direction: column; }
-  .capsule-landing { flex: 1; min-height: 0; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 8px 4px 0 4px; overflow: hidden; }
-  .search-capsule { width: 100%; max-width: 440px; border-radius: 32px !important; padding: 14px 16px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
-  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; box-shadow: none !important; }
-  .capsule-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 10px; background: rgba(0, 0, 0, 0.22); padding: 4px; border-radius: 999px; }
-  .capsule-pill-btn { border: none; border-radius: 999px; padding: 8px 10px; font-size: 13px; font-weight: 700; cursor: pointer; background: transparent; color: inherit; opacity: 0.72; }
-  .capsule-pill-btn.active { background: #0d9488; color: #ffffff; opacity: 1; }
-  body.theme-wireframe .capsule-pill-btn.active { background: #ffffff !important; color: #0a0a0a !important; }
-  .capsule-input-row { display: flex; align-items: center; gap: 8px; }
-  .capsule-input-row input { flex: 1; border-radius: 999px !important; padding: 11px 16px !important; font-size: 14px !important; }
-  .capsule-go-btn { border-radius: 999px !important; padding: 11px 18px !important; font-weight: 700 !important; white-space: nowrap; }
-  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
-  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-top: 8px; }
-  .slim-minibar { bottom: 62px !important; }
-
-  .scroll-results-area {
-    padding-bottom: 68px !important;
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - 34px), transparent 100%);
-  }
-  .mic-btn { border-radius: 999px !important; padding: 10px 13px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
-  .mic-btn.listening { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.25) !important; animation: pulseMic 1s infinite; }
-  @keyframes pulseMic { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.08); } }
-
-  /* Exact Sketch Layout: Fixed Top & Bottom Bars, Independent 2-Col Tile Scroll Between */
-  #pinnedBarWrap { display: flex; flex-direction: column; flex: 1; min-height: 0; overflow: hidden; }
-  #pinnedBarWrap .scroll-results-area {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto !important;
-    overscroll-behavior: contain;
-    padding-bottom: 84px !important;
-  }
-  .pinned-grid {
-    display: grid !important;
-    grid-template-columns: 1fr 1fr !important;
-    gap: 8px !important;
-  }
-
-  /* Rich Frosted Translucent Background (High Readability + Subtle Wallpaper Bleed) */
-  body {
-    background: rgba(11, 26, 30, 0.84) !important;
-    backdrop-filter: blur(18px) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-  }
-  body.theme-light {
-    background: rgba(244, 247, 248, 0.88) !important;
-  }
-  body.theme-wireframe {
-    background: rgba(10, 12, 14, 0.86) !important;
-    backdrop-filter: blur(18px) !important;
-    -webkit-backdrop-filter: blur(18px) !important;
-  }
-  body.theme-wireframe .glass {
-    background: rgba(18, 20, 24, 0.78) !important;
-  }
-
-  /* Hide Header Utility Buttons on Minimalist Home Screen */
-  body.on-home-page header .pill-group { display: none !important; }
-  body.on-home-page header { padding: 10px 14px !important; margin-bottom: 4px !important; }
-
-  /* Fit Unified Search Capsule Cleanly Inside Viewport (No Overflowing Go Button) */
-  .search-capsule {
-    box-sizing: border-box !important;
-    width: 100% !important;
-    max-width: 100% !important;
-    padding: 12px !important;
-  }
-  .capsule-input-row {
-    display: flex !important;
-    align-items: center !important;
-    gap: 6px !important;
-    width: 100% !important;
-    box-sizing: border-box !important;
-  }
-  .capsule-input-row input {
-    flex: 1 1 auto !important;
-    min-width: 0 !important;
-    width: 100% !important;
-    padding: 10px 12px !important;
-    font-size: 14px !important;
-  }
-  .capsule-go-btn {
-    flex: 0 0 auto !important;
-    padding: 10px 14px !important;
-  }
-
-  /* Unlock Vertical Touch Scrolling for Pinned Tiles (CGTN, CNN, DW, etc.) */
-  #pinnedBarWrap {
-    display: flex !important;
-    flex-direction: column !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  #pinnedBarWrap .scroll-results-area,
-  #radioResultsPane .scroll-results-area,
-  #page-mood .scroll-results-area {
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    max-height: calc(100dvh - 235px) !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-y !important;
-    padding-bottom: 92px !important;
-  }
-
-  /* Clean Header Globally (Removes redundant Theme/Updates buttons from top header) */
-  header .pill-group { display: none !important; }
-  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
-
-  /* True Flex Height + Extra Bottom Clearance So Last Row Scrolls Above Mini-Player in Both Modes */
-  #page-radio, #page-mood {
-    display: none;
-    flex-direction: column;
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    overflow: hidden !important;
-  }
-  #page-radio.active, #page-mood.active {
-    display: flex !important;
-  }
-  #pinnedBarWrap, #radioResultsPane, #page-mood .fixed-pane-card {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    display: flex !important;
-    flex-direction: column !important;
-    overflow: hidden !important;
-  }
-  #pinnedBarWrap .scroll-results-area,
-  #radioResultsPane .scroll-results-area,
-  #page-mood .scroll-results-area {
-    flex: 1 1 0 !important;
-    min-height: 0 !important;
-    max-height: none !important;
-    overflow-y: auto !important;
-    -webkit-overflow-scrolling: touch !important;
-    touch-action: pan-y !important;
-    padding-bottom: 135px !important;
-  }
-
-  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
-  body { background: rgba(11, 26, 30, 0.84) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
-  body.theme-light { background: rgba(244, 247, 248, 0.88) !important; }
-  body.theme-wireframe { background: rgba(10, 12, 14, 0.86) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
-  body.theme-wireframe .glass { background: rgba(18, 20, 24, 0.78) !important; }
-  header .pill-group { display: none !important; }
-  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
-  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
-  .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
-  .app-page.active { display: flex; flex-direction: column; }
-  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-  .search-capsule { box-sizing: border-box !important; width: 100% !important; max-width: 440px !important; border-radius: 32px !important; padding: 12px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.35); }
-  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; box-shadow: none !important; }
-  .capsule-input-row { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; box-sizing: border-box !important; }
-  .capsule-input-row input { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; border-radius: 999px !important; padding: 10px 12px !important; font-size: 14px !important; }
-  .capsule-go-btn { flex: 0 0 auto !important; border-radius: 999px !important; padding: 10px 14px !important; font-weight: 700 !important; white-space: nowrap; }
-  .mic-btn { border-radius: 999px !important; padding: 10px 12px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
-  .mic-btn.listening { border-color: #ef4444 !important; background: rgba(239, 68, 68, 0.25) !important; }
-  .choice-card-btn { width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 1.5px solid rgba(45, 212, 191, 0.45); background: rgba(13, 148, 136, 0.14); color: inherit; cursor: pointer; margin-bottom: 10px; }
-  body.theme-wireframe .choice-card-btn { border: 1.5px dashed #ffffff !important; background: rgba(255, 255, 255, 0.05) !important; }
-  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
-  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; padding-right: 2px; margin-top: 8px; padding-bottom: 95px !important; }
-  .cat-tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; flex-shrink: 0; }
-  .cat-tab-pill { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255, 255, 255, 0.25); background: transparent; color: inherit; cursor: pointer; }
-  .cat-tab-pill.active { background: #0d9488; border-color: #0d9488; color: #ffffff; }
-  body.theme-wireframe .cat-tab-pill.active { background: #ffffff !important; color: #0a0a0a !important; }
-  .paged-grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(76px, 1fr)); gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; user-select: none; transition: transform 0.16s ease, opacity 0.16s ease; }
-  .page-dots-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0 64px 0; flex-shrink: 0; }
-  .page-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255, 255, 255, 0.28); cursor: pointer; transition: transform 0.15s ease; }
-  .page-dot.active { background: #2dd4bf; transform: scale(1.3); }
-  body.theme-wireframe .page-dot.active { background: #ffffff !important; }
-  .slim-minibar { bottom: 62px !important; }
-
-  html, body { height: 100dvh !important; max-height: 100dvh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; display: flex !important; flex-direction: column !important; }
-  body { background: rgba(11, 26, 30, 0.84) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
-  body.theme-light { background: rgba(244, 247, 248, 0.88) !important; }
-  body.theme-wireframe { background: rgba(10, 12, 14, 0.86) !important; backdrop-filter: blur(18px) !important; -webkit-backdrop-filter: blur(18px) !important; }
-  body.theme-wireframe .glass { background: rgba(18, 20, 24, 0.78) !important; }
-  header .pill-group { display: none !important; }
-  header { padding: 10px 14px !important; margin-bottom: 6px !important; }
-  .wrap { flex: 1 !important; min-height: 0 !important; display: flex !important; flex-direction: column !important; padding: 10px 12px 66px 12px !important; overflow: hidden !important; }
-  .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
-  .app-page.active { display: flex; flex-direction: column; }
-
-  .capsule-landing { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 12px; }
-  .search-capsule { box-sizing: border-box !important; width: 100% !important; max-width: 440px !important; border-radius: 32px !important; padding: 12px !important; border: 1.5px solid rgba(45, 212, 191, 0.5) !important; }
-  body.theme-wireframe .search-capsule { border: 2px dashed #ffffff !important; border-radius: 28px !important; }
-  .capsule-input-row { display: flex !important; align-items: center !important; gap: 6px !important; width: 100% !important; }
-  .capsule-input-row input { flex: 1 1 auto !important; min-width: 0 !important; width: 100% !important; border-radius: 999px !important; padding: 10px 12px !important; font-size: 14px !important; }
-  .capsule-go-btn { flex: 0 0 auto !important; border-radius: 999px !important; padding: 10px 14px !important; font-weight: 700 !important; }
-  .mic-btn { border-radius: 999px !important; padding: 10px 12px !important; font-size: 15px !important; line-height: 1 !important; flex-shrink: 0; }
-  .choice-card-btn { width: 100%; text-align: left; padding: 16px; border-radius: 14px; border: 1.5px solid rgba(45, 212, 191, 0.45); background: rgba(13, 148, 136, 0.14); color: inherit; cursor: pointer; margin-bottom: 10px; }
-  .fixed-pane-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0 !important; }
-  .scroll-results-area { flex: 1; min-height: 0; overflow-y: auto; -webkit-overflow-scrolling: touch; margin-top: 8px; padding-bottom: 95px !important; }
-  .cat-tabs-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 8px; flex-shrink: 0; }
-  .cat-tab-pill { white-space: nowrap; padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid rgba(255,255,255,0.25); background: transparent; color: inherit; cursor: pointer; }
-  .cat-tab-pill.active { background: #0d9488; border-color: #0d9488; color: #ffffff; }
-  .paged-grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, minmax(76px, 1fr)); gap: 8px; flex: 1; min-height: 0; touch-action: pan-y; user-select: none; transition: transform 0.16s ease, opacity 0.16s ease; }
-  .page-dots-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 8px 0 64px 0; flex-shrink: 0; }
-  .page-dot { width: 9px; height: 9px; border-radius: 50%; background: rgba(255,255,255,0.28); cursor: pointer; }
-  .page-dot.active { background: #2dd4bf; transform: scale(1.3); }
-  .slim-minibar { bottom: 62px !important; }
-
-  header > div:nth-child(2), header .pill-group { display: none !important; }
-  .clamp-2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-  #unifiedOptionsList { display: flex !important; flex-direction: column !important; gap: 7px; overflow: hidden !important; touch-action: pan-y; user-select: none; padding-bottom: 4px !important; }
-  .results-pager-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 6px 0 64px 0; flex-shrink: 0; }
-
-  /* System-Wide Fat-Thumb Touch Targets (48px+ Minimum Height & Generous Gaps) */
-  button, .ctrl-btn, .badge-btn, .primary-btn, .cat-tab-pill, .chip {
-    min-height: 48px !important;
-    padding: 11px 14px !important;
-    font-size: 13px !important;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    gap: 6px;
-  }
-  .bottom-nav { height: 68px !important; }
-  .nav-tab { min-height: 60px !important; font-size: 12px !important; }
-  .wrap { padding-bottom: 74px !important; }
-  .slim-minibar { bottom: 70px !important; min-height: 48px !important; }
-  .pin-tile { min-height: 86px !important; padding: 12px !important; }
-  .item-row { min-height: 62px !important; padding: 10px 12px !important; }
-
-  /* Full-Height Expandable Now Playing Card (Bottom-Anchored One-Hand Controls) */
-  #swipePlayerCard {
-    display: flex !important;
-    flex-direction: column !important;
-    justify-content: space-between !important;
-    flex: 1 1 auto !important;
-    min-height: 0 !important;
-    padding: 14px !important;
-    overflow: hidden !important;
-  }
-
-  /* Centered Dynamic Music Wave Visualizer */
-  .wave-stage {
-    flex: 1 1 auto;
-    min-height: 64px;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 10px;
-    margin: 8px 0;
-  }
-  .wave-bars {
-    display: flex;
-    align-items: flex-end;
-    justify-content: center;
-    gap: 6px;
-    height: 46px;
-  }
-  .wave-bar {
-    width: 6px;
-    height: 8px;
-    border-radius: 999px;
-    background: #2dd4bf;
-    opacity: 0.45;
-    transition: height 0.2s ease, opacity 0.2s ease;
-  }
-  body.theme-wireframe .wave-bar { background: #ffffff !important; }
-  body.theme-light .wave-bar { background: #0d9488 !important; }
-  .wave-stage.is-playing .wave-bar {
-    opacity: 1;
-    animation: radoiWavePulse 0.85s ease-in-out infinite alternate;
-  }
-  .wave-stage.is-playing .wave-bar:nth-child(1) { animation-delay: 0.05s; }
-  .wave-stage.is-playing .wave-bar:nth-child(2) { animation-delay: 0.22s; }
-  .wave-stage.is-playing .wave-bar:nth-child(3) { animation-delay: 0.38s; }
-  .wave-stage.is-playing .wave-bar:nth-child(4) { animation-delay: 0.12s; }
-  .wave-stage.is-playing .wave-bar:nth-child(5) { animation-delay: 0.31s; }
-  .wave-stage.is-playing .wave-bar:nth-child(6) { animation-delay: 0.18s; }
-  .wave-stage.is-playing .wave-bar:nth-child(7) { animation-delay: 0.42s; }
-  @keyframes radoiWavePulse {
-    0% { height: 10px; }
-    50% { height: 42px; }
-    100% { height: 18px; }
-  }
-
-  /* Flowing Sine-Wave Equalizer + YouTube-Style Translucent Overlay */
-  .wave-stage {
-    position: relative !important;
-    flex: 1 1 auto !important;
-    min-height: 110px !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-    justify-content: center !important;
-    margin: 10px 0 !important;
-    border-radius: 16px;
-    overflow: hidden;
-    cursor: pointer;
-  }
-  .wave-svg {
-    width: 100%;
-    height: 76px;
-    overflow: visible;
-  }
-  .wave-path {
-    fill: none;
-    stroke: #2dd4bf;
-    stroke-width: 3;
-    stroke-linecap: round;
-    opacity: 0.35;
-    transition: opacity 0.25s ease;
-  }
-  .wave-path.w2 { stroke-width: 2; opacity: 0.2; }
-  body.theme-wireframe .wave-path { stroke: #ffffff !important; }
-  body.theme-light .wave-path { stroke: #0d9488 !important; }
-  .wave-stage.is-playing .wave-path {
-    opacity: 0.95;
-    animation: radoiSineShift 1.6s linear infinite;
-  }
-  .wave-stage.is-playing .wave-path.w2 {
-    opacity: 0.55;
-    animation: radoiSineShift 2.3s linear infinite reverse;
-  }
-  @keyframes radoiSineShift {
-    0% { transform: translateX(0); }
-    100% { transform: translateX(-120px); }
-  }
-
-  /* Translucent YouTube-Style Center Overlay Controls */
-  .yt-overlay-hud {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    gap: 18px;
-    background: rgba(0, 0, 0, 0.28);
-    backdrop-filter: blur(4px);
-    -webkit-backdrop-filter: blur(4px);
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.22s ease;
-    border-radius: 16px;
-  }
-  .yt-overlay-hud.visible {
-    opacity: 1;
-    pointer-events: auto;
-  }
-  .yt-hud-btn {
-    width: 54px !important;
-    height: 54px !important;
-    min-height: 54px !important;
-    border-radius: 50% !important;
-    border: 1.5px solid rgba(255, 255, 255, 0.45) !important;
-    background: rgba(15, 23, 26, 0.55) !important;
-    color: #ffffff !important;
-    font-size: 18px !important;
-    padding: 0 !important;
-    display: inline-flex !important;
-    align-items: center !important;
-    justify-content: center !important;
-  }
-  .yt-hud-btn.main-play {
-    width: 64px !important;
-    height: 64px !important;
-    min-height: 64px !important;
-    font-size: 22px !important;
-    background: rgba(13, 148, 136, 0.72) !important;
-  }
-  body.theme-wireframe .yt-hud-btn.main-play {
-    background: rgba(255, 255, 255, 0.22) !important;
-    border: 2px dashed #ffffff !important;
-  }
-  .tap-feedback-pill {
-    position: absolute;
-    top: 10px;
-    padding: 5px 12px;
-    border-radius: 999px;
-    background: rgba(0, 0, 0, 0.65);
-    color: #ffffff;
-    font-size: 12px;
-    font-weight: 700;
-    opacity: 0;
-    pointer-events: none;
-    transition: opacity 0.2s ease;
-  }
-  .tap-feedback-pill.show { opacity: 1; }
+  .glass { border-radius: 16px; border: 1px solid rgba(45,212,191,0.35); background: rgba(18,36,41,0.78); padding: 12px; margin-bottom: 10px; }
+  body.theme-wireframe .glass { border: 1.5px dashed #ffffff; background: #111317; border-radius: 10px; }
+  body.theme-light .glass { background: #ffffff; border-color: #cbd5e1; }
+  button, select, input { font-family: inherit; color: inherit; }
+  button { min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(45,212,191,0.45); background: rgba(13,148,136,0.18); font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
+  .primary-btn { background: #0d9488; color: #ffffff; border-color: #0d9488; }
+  body.theme-wireframe button { border: 1.5px dashed #ffffff; background: transparent; border-radius: 8px; }
+  body.theme-wireframe .primary-btn { background: #ffffff; color: #0a0c0e; border-style: solid; }
+  .capsule-landing { flex: 1; display: flex; align-items: center; justify-content: center; }
+  .search-capsule { width: 100%; max-width: 440px; border-radius: 30px; padding: 10px; display: flex; gap: 6px; align-items: center; }
+  .search-capsule input { flex: 1; min-width: 0; min-height: 48px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.3); background: rgba(0,0,0,0.25); padding: 0 14px; font-size: 15px; }
+  .choice-card { width: 100%; text-align: left; justify-content: flex-start; flex-direction: column; align-items: flex-start; padding: 16px; margin-bottom: 10px; }
+  .fixed-card { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; margin-bottom: 0; }
+  .cat-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin: 8px 0; flex-shrink: 0; }
+  .cat-pill { min-height: 40px; padding: 6px 12px; border-radius: 999px; white-space: nowrap; }
+  .cat-pill.active { background: #0d9488; color: #fff; }
+  body.theme-wireframe .cat-pill.active { background: #fff; color: #000; border-style: solid; }
+  .grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 8px; flex: 1; min-height: 0; }
+  .pin-tile { border-radius: 12px; border: 1px solid rgba(45,212,191,0.35); padding: 10px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; overflow: hidden; }
+  body.theme-wireframe .pin-tile { border: 1.5px dashed #fff; }
+  .pin-title { font-weight: 700; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .pager-row { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 8px; flex-shrink: 0; }
+  .wave-stage { position: relative; flex: 1; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; margin: 8px 0; overflow: hidden; cursor: pointer; }
+  .wave-svg { width: 100%; height: 74px; }
+  .wave-path { fill: none; stroke: #2dd4bf; stroke-width: 3; opacity: 0.35; }
+  body.theme-wireframe .wave-path { stroke: #ffffff; }
+  .wave-stage.is-playing .wave-path { opacity: 1; animation: wshift 1.5s linear infinite; }
+  @keyframes wshift { 0% { transform: translateX(0); } 100% { transform: translateX(-120px); } }
+  .yt-hud { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; gap: 16px; background: rgba(0,0,0,0.45); opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+  .yt-hud.show { opacity: 1; pointer-events: auto; }
+  .yt-btn { width: 54px; height: 54px; border-radius: 50%; padding: 0; font-size: 18px; }
+  .bottom-nav { position: fixed; bottom: 0; left: 0; right: 0; height: 68px; display: grid; grid-template-columns: repeat(4, 1fr); background: #091316; border-top: 1px solid rgba(255,255,255,0.2); z-index: 50; }
+  body.theme-wireframe .bottom-nav { background: #0a0c0e; border-top: 1.5px dashed #fff; }
+  body.theme-light .bottom-nav { background: #ffffff; border-top: 1px solid #cbd5e1; }
+  .nav-tab { border: none !important; border-radius: 0 !important; background: transparent !important; flex-direction: column; gap: 2px; font-size: 11px; min-height: 66px; }
+  .nav-tab.active { background: rgba(13,148,136,0.25) !important; color: #2dd4bf !important; }
+  body.theme-wireframe .nav-tab.active { background: #ffffff !important; color: #000000 !important; }
 </style>
 </head>
 <body class="theme-wireframe">
-<div class="app">
-  <header class="glass">
-    <div class="brand">
-      <div class="logo" style="background:transparent;padding:0;"><img src="icon.png" style="width:36px;height:36px;object-fit:contain;" /></div>
-  <div style="margin-left:10px;"><strong style="font-size:17px;letter-spacing:0.5px;">RADoi</strong><div class="small" style="font-size:11px;opacity:0.8;">Radio Over Internet • v1.0.38</div></div></header>
-  
-  
-  <!-- PAGE 1: SEARCH CAPSULE -->
-  <div id="page-home" class="app-page active"><div class="capsule-landing"><div class="glass search-capsule"><div class="capsule-input-row">
-    <input type="text" id="capsuleSearchInput" placeholder="Search FM radio, news, or songs..." onkeydown="if(event.key==='Enter') runPdfStep1Search();" />
-    <button type="button" id="micBtnCapsule" class="badge-btn mic-btn" onclick="startVoiceSearch('capsuleSearchInput', this)">🎤</button>
-    <button class="primary-btn capsule-go-btn" onclick="runPdfStep1Search()">Go</button>
-  </div></div></div></div>
-  <!-- PAGE 2: CHOICE CARDS -->
-  <div id="page-choices" class="app-page"><section class="glass" style="padding:12px;">
-    <div class="row-between" style="margin-bottom:10px;"><button class="badge-btn" onclick="navigateToPage('home')">← New Search</button><span class="small" id="choiceQueryBadge">Results</span></div>
-    <button class="choice-card-btn" onclick="openChoiceList('radio')"><div style="font-size:16px;font-weight:700;">📡 Radio Channels</div><div class="small" id="choiceRadioSummary" style="margin-top:4px;">Tap to view matching stations</div></button>
-    <button class="choice-card-btn" onclick="openChoiceList('songs')"><div style="font-size:16px;font-weight:700;">🎧 Songs</div><div class="small" id="choiceSongSummary" style="margin-top:4px;">Tap to view matching tracks</div></button>
-  </section></div>
-  <!-- PAGE 3: OPTIONS LIST -->
-  <div id="page-results" class="app-page"><section class="glass fixed-pane-card" style="padding:10px 12px;">
-    <div class="row-between" style="flex-shrink:0;"><button class="badge-btn" style="padding:4px 9px;" onclick="navigateToPage('choices')">← Back</button><strong style="font-size:13px;" id="resultsListTitle">Options</strong><select id="pinTargetCatSelect" style="padding:4px 8px;border-radius:8px;font-size:11px;max-width:120px;"></select></div>
-    <div id="unifiedOptionsList" class="scroll-results-area"></div>
-      <div class="results-pager-bar" id="resultsPagerBar" style="display:none;">
-        <button class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="changeResultsSubPage(-1)">◀ Prev</button>
-        <span class="small" id="resultsPageIndicator">Page 1/1</span>
-        <button class="badge-btn" style="padding:3px 9px; font-size:11px;" onclick="changeResultsSubPage(1)">Next ▶</button>
+<header>
+  <span style="font-size:24px;">📻</span>
+  <div>
+    <strong style="font-size:17px;letter-spacing:0.5px;">RADoi</strong>
+    <div style="font-size:11px;opacity:0.75;">Radio Over Internet • v1.0.39</div>
+  </div>
+</header>
+<div class="wrap">
+  <div id="page-home" class="app-page active">
+    <div class="capsule-landing">
+      <div class="glass search-capsule">
+        <input type="text" id="qInput" placeholder="Search radio or songs..." onkeydown="if(event.key==='Enter') doSearch();" />
+        <button onclick="startMic()" title="Voice">🎤</button>
+        <button class="primary-btn" style="border-radius:999px;" onclick="doSearch()">Go</button>
       </div>
-  </section></div>
-  <!-- PAGE 4: PINNED -->
-  <div id="page-pins" class="app-page"><section class="glass fixed-pane-card" style="padding:10px 12px;">
-    <div class="row-between" style="margin-bottom:6px;flex-shrink:0;"><strong style="font-size:14px;" id="pinnedPageHeader">📌 General • Page 1/1</strong>
-      <div style="display:flex;gap:5px;"><button class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="promptAddCategoryPage()">+ Category</button><button id="toggleEditPinsBtn" class="badge-btn" style="padding:3px 8px;font-size:11px;" onclick="togglePagedPinEdit()">✏️ Edit</button></div>
     </div>
-    <div id="catTabsBar" class="cat-tabs-bar"></div>
-      <div id="catEditControls" style="display:none; gap:5px; flex-wrap:wrap; margin-bottom:8px; flex-shrink:0;">
-        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="moveActiveCategory(-1)">◀ Move Tab Left</button>
-        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="moveActiveCategory(1)">Move Tab Right ▶</button>
-        <button class="badge-btn" style="padding:3px 8px; font-size:11px;" onclick="renameActiveCategory()">✎ Rename Tab</button>
-      </div><div id="pagedTilesGrid" class="paged-grid-6"></div>
-    <div class="page-dots-bar"><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(-1)">◀ Prev</button><div id="pageDotsContainer" style="display:flex;gap:6px;align-items:center;"></div><button class="badge-btn" style="padding:3px 9px;font-size:11px;" onclick="changePinnedSubPage(1)">Next ▶</button></div>
-  </section></div>
-  <!-- PAGE 5: PLAYING -->
-  <div id="page-player" class="app-page"><section class="glass full-np-card" id="swipePlayerCard" style="flex:1;min-height:0;overflow-y:auto;">
-    <div><div class="row-between"><span class="np-tag" id="npModeTag">READY • LIVE RADIO</span><div style="display:flex;gap:5px;"><span class="badge-btn" id="moodScoreBadge">Mood: Neutral</span><span class="source-pill" id="sourceBadge" style="display:none;">24/7 LIVE</span></div></div>
-      <div style="margin-top:16px;"><div class="np-title" id="npTitle" style="font-size:21px;">Select a Station or Song</div><div class="np-sub" id="npArtist" style="margin-top:6px;font-size:13px;">Swipe left or right to switch</div></div>
+  </div>
+
+  <div id="page-choices" class="app-page">
+    <div class="glass">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <button onclick="goPage('home')">← Back</button>
+        <span id="qLabel" style="font-size:12px;">Search</span>
+      </div>
+      <button class="choice-card" onclick="openList('radio')">
+        <strong style="font-size:16px;">📡 Radio Channels</strong>
+        <span id="radCount" style="font-size:12px;opacity:0.8;">Tap to view live FM & news</span>
+      </button>
+      <button class="choice-card" onclick="openList('songs')">
+        <strong style="font-size:16px;">🎧 Songs</strong>
+        <span id="songCount" style="font-size:12px;opacity:0.8;">Tap to view on-demand tracks</span>
+      </button>
     </div>
-    <div class="wave-stage" id="radoiWaveStage">
-        <div class="tap-feedback-pill" id="tapFeedbackPill">↺ 10s</div>
-        <svg class="wave-svg" viewBox="0 0 480 76" preserveAspectRatio="none">
-          <path class="wave-path" d="M0,38 Q30,6 60,38 T120,38 T180,38 T240,38 T300,38 T360,38 T420,38 T480,38 T540,38 T600,38" />
-          <path class="wave-path w2" d="M0,38 Q30,70 60,38 T120,38 T180,38 T240,38 T300,38 T360,38 T420,38 T480,38 T540,38 T600,38" />
-        </svg>
-        <div class="swipe-hint" id="waveStatusText" style="margin-top:4px;">Tap for controls • Double-tap Left/Right</div>
-        <div class="yt-overlay-hud" id="ytOverlayHud">
-          <button class="yt-hud-btn" onclick="event.stopPropagation(); handleStagePrevAction();">⏮</button>
-          <button class="yt-hud-btn main-play" id="overlayPlayBtn" onclick="event.stopPropagation(); togglePlay();">⏸</button>
-          <button class="yt-hud-btn" onclick="event.stopPropagation(); handleStageNextAction();">⏭</button>
+  </div>
+
+  <div id="page-results" class="app-page">
+    <div class="glass fixed-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <button onclick="goPage('choices')">← Back</button>
+        <strong id="listTitle" style="font-size:13px;">Options</strong>
+        <select id="catSelect" style="min-height:44px;border-radius:10px;padding:4px 8px;max-width:115px;"></select>
+      </div>
+      <div id="resultsBox" style="flex:1;min-height:0;display:flex;flex-direction:column;gap:7px;margin-top:8px;"></div>
+      <div class="pager-row" id="resPager">
+        <button onclick="stepRes(-1)">◀ Prev</button>
+        <span id="resPageTxt" style="font-size:12px;">1/1</span>
+        <button onclick="stepRes(1)">Next ▶</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="page-pins" class="app-page">
+    <div class="glass fixed-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+        <strong id="pinHdr" style="font-size:13px;">📌 General • 1/1</strong>
+        <div style="display:flex;gap:5px;">
+          <button onclick="addCat()">+ Tab</button>
+          <button id="editBtn" onclick="toggleEdit()">✏️ Edit</button>
         </div>
       </div>
-    <div><div class="progress-wrap" id="progressSection" style="display:none;margin-bottom:12px;"><div class="bar-bg" onclick="seekAudio(event)"><div class="bar-fill" id="barFill"></div></div><div class="time-row"><span id="curTime">0:00</span><span id="durTime">0:00</span></div></div>
-      
-      <div class="controls" style="grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;"><button class="ctrl-btn" id="pinStationBtn" style="display:inline-flex;justify-content:center;" onclick="pinCurrentToActiveCategory()">📌 Pin</button><button class="ctrl-btn" id="sleepTimerBtn" onclick="cycleSleepTimer()">⏲ Sleep: Off</button><button class="ctrl-btn" id="loopModeBtn" style="display:none;" onclick="cycleSongLoopMode()">🔁 Loop: Off</button>
-          <button class="ctrl-btn" onclick="likeCurrent()">♥ Vibe</button></div>
+      <div id="catBar" class="cat-bar"></div>
+      <div id="catEditRow" style="display:none;gap:6px;margin-bottom:6px;">
+        <button onclick="moveCat(-1)">◀ Move</button>
+        <button onclick="moveCat(1)">Move ▶</button>
+        <button onclick="renameCat()">✎ Rename</button>
+      </div>
+      <div id="pinGrid" class="grid-6"></div>
+      <div class="pager-row">
+        <button onclick="stepPin(-1)">◀ Prev</button>
+        <span id="pinPageTxt" style="font-size:12px;">Page 1/1</span>
+        <button onclick="stepPin(1)">Next ▶</button>
+      </div>
     </div>
-  </section></div>
-  <!-- LAST PAGE: SETTINGS -->
-  <div id="page-settings" class="app-page" style="overflow-y:auto;">
-    <section class="glass"><strong style="font-size:15px;">🎨 Visual Theme</strong><div class="chips" style="margin-top:8px;"><span class="chip" onclick="applyAppTheme('teal')">🌓 Teal Glass</span><span class="chip" onclick="applyAppTheme('light')">☀️ Clean Light</span><span class="chip" onclick="applyAppTheme('wireframe')">📐 Wireframe</span></div></section>
-    <section class="glass"><strong style="font-size:15px;">⚡ Playback & Updates</strong><div class="pill-group" style="margin-top:8px;"><button class="badge-btn" id="stableVolBtn" onclick="toggleStableVolume()">🔊 Stable Volume: On</button>
-        <button class="badge-btn" id="autoPlayPinBtn" onclick="toggleAutoPlayPin()">▶ Auto-Play #1 Station on Open: Off</button><button class="badge-btn" onclick="checkGitHubUpdate(true)">↻ Check Updates</button></div></section>
-    <section id="vaultDrawer" class="glass" style="display:block;">
-    <div class="row-between"><strong>Privacy & Pro History Vault</strong></div>
-    <p class="small"><strong>Default Mode: Incognito.</strong> Nothing is written to storage—closing the app erases all tracks immediately.</p>
-    <div class="pill-group">
-      <button id="modeIncognitoBtn" class="ltab active" onclick="setStorageMode('incognito')">Incognito (No History)</button>
-      <button id="modeLocalBtn" class="ltab" onclick="setStorageMode('local')">Pro: Save on Phone</button>
-      <button id="modeCloudBtn" class="ltab" onclick="setStorageMode('cloud')">Pro: Email-Linked Sync</button>
-    </div>
-    <div id="cloudEmailBox" style="display:none; gap:8px; flex-direction:column;">
-      <div class="search-row"><input type="email" id="syncEmailInput" placeholder="Enter email to link encrypted vault..." /><button class="primary-btn" onclick="linkEmailVault()">Link</button></div>
-      <span class="small" id="cloudSyncStatus">Syncs encrypted history snapshot across devices.</span>
-    </div>
-    <div id="proHistorySection" style="display:none; flex-direction:column; gap:8px;">
-      <div class="row-between"><span class="small">Saved Tracks (<span id="savedCount">0</span>)</span><div class="pill-group"><button class="badge-btn" onclick="exportVault()">⬇ Backup JSON</button><button class="badge-btn" onclick="clearVault()">🗑 Clear Vault</button></div></div>
-      <div id="savedHistoryList" style="max-height:140px; overflow-y:auto;"></div>
-    </div>
-  </section>
   </div>
-  <div id="slimMiniBar" class="slim-minibar" onclick="navigateToPage('player')"><div style="min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;font-weight:700;">📻 <span id="miniBarTitle">Tap to open Full Player</span></div><button class="badge-btn" style="padding:3px 10px;" onclick="event.stopPropagation();togglePlay();">⏯</button></div>
-  <nav class="bottom-nav" style="grid-template-columns:repeat(4,1fr) !important;">
-    <button class="nav-tab active" id="nav-home" onclick="navigateToPage('home')"><span class="nav-ico">🔍</span><span>Search</span></button>
-    <button class="nav-tab" id="nav-pins" onclick="openPagedPinsScreen()"><span class="nav-ico">📌</span><span>Pinned</span></button>
-    <button class="nav-tab" id="nav-player" onclick="navigateToPage('player')"><span class="nav-ico">📻</span><span>Playing</span></button>
-    <button class="nav-tab" id="nav-settings" onclick="navigateToPage('settings')"><span class="nav-ico">⚙️</span><span>Settings</span></button>
-  </nav>
 
+  <div id="page-player" class="app-page">
+    <div class="glass fixed-card" style="justify-content:space-between;">
+      <div>
+        <span id="npTag" style="font-size:11px;font-weight:700;opacity:0.8;">READY</span>
+        <div id="npTitle" style="font-size:20px;font-weight:700;margin-top:8px;">Select a Station or Song</div>
+        <div id="npSub" style="font-size:13px;opacity:0.75;margin-top:4px;">Tap wave for controls • Double-tap Left/Right</div>
+      </div>
+      <div class="wave-stage" id="waveStage">
+        <svg class="wave-svg" viewBox="0 0 480 74" preserveAspectRatio="none">
+          <path class="wave-path" d="M0,37 Q30,5 60,37 T120,37 T180,37 T240,37 T300,37 T360,37 T420,37 T480,37 T540,37 T600,37" />
+        </svg>
+        <span id="waveTxt" style="font-size:11px;opacity:0.75;">Tap for controls • Double-tap ⇄</span>
+        <div class="yt-hud" id="ytHud">
+          <button class="yt-btn" onclick="event.stopPropagation();stagePrev();">⏮</button>
+          <button class="yt-btn primary-btn" id="hudPlayBtn" onclick="event.stopPropagation();togglePlay();">▶</button>
+          <button class="yt-btn" onclick="event.stopPropagation();stageNext();">⏭</button>
+        </div>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">
+        <button onclick="pinNow()">📌 Pin</button>
+        <button id="loopBtn" style="display:none;" onclick="cycleLoop()">🔁 Off</button>
+        <button id="sleepBtn" onclick="cycleSleep()">⏲ Sleep</button>
+      </div>
+    </div>
+  </div>
 
+  <div id="page-settings" class="app-page" style="overflow-y:auto;">
+    <div class="glass">
+      <strong>🎨 Visual Theme</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button onclick="setTheme('wireframe')">📐 Wireframe</button>
+        <button onclick="setTheme('teal')">🌓 Teal Glass</button>
+        <button onclick="setTheme('light')">☀️ Light</button>
+      </div>
+    </div>
+    <div class="glass">
+      <strong>🔊 Audio & Storage</strong>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">
+        <button id="stableBtn" onclick="toggleStable()">🔊 Stable Vol: On</button>
+        <button onclick="exportPins()">↓ Backup Pins</button>
+      </div>
+    </div>
+  </div>
 </div>
-<div class="status-toast" id="toast"></div>
-<audio id="audioEl" crossorigin="anonymous"></audio>
+<nav class="bottom-nav">
+  <button class="nav-tab active" id="nav-home" onclick="goPage('home')"><span>🔍</span><span>Search</span></button>
+  <button class="nav-tab" id="nav-pins" onclick="goPage('pins')"><span>📌</span><span>Pinned</span></button>
+  <button class="nav-tab" id="nav-player" onclick="goPage('player')"><span>📻</span><span>Playing</span></button>
+  <button class="nav-tab" id="nav-settings" onclick="goPage('settings')"><span>⚙️</span><span>Settings</span></button>
+</nav>
 <script>
-  const APP_VERSION = "1.0.38";
-  const TILES_PER_PAGE = 6, RESULTS_PER_PAGE = 4;
-  const audio = new Audio();
-  audio.crossOrigin = "anonymous";
-  const state = { appMode: "radio", stations: [] };
-  let currentActiveStation = null, streamGenId = 0, hudHideTimer = null;
-  let activePinCategory = "General", activePinSubPage = 0, pagedEditMode = false;
-  let cachedRadioHits = [], cachedSongHits = [], activeResultsKind = "radio", activeResultsPage = 0;
-  let songLoopMode = "off", stableVolumeEnabled = localStorage.getItem("radoi_stable_vol") !== "false";
+const audio = new Audio();
+let mode = "radio", queue = [], cur = null, genId = 0, editMode = false;
+let actCat = "General", pinPage = 0, resKind = "radio", resPage = 0, radHits = [], songHits = [];
+let loopMode = "off", hudTm = null, sleepTm = null, sleepMin = 0;
 
-  function showToast(msg) {
-    let t = document.getElementById("radoiToast");
-    if (!t) {
-      t = document.createElement("div"); t.id = "radoiToast";
-      t.style.cssText = "position:fixed;bottom:84px;left:50%;transform:translateX(-50%);background:rgba(15,23,26,0.92);color:#fff;padding:8px 16px;border-radius:999px;font-size:12px;z-index:9999;border:1px solid rgba(255,255,255,0.25);pointer-events:none;transition:opacity 0.2s;";
-      document.body.appendChild(t);
-    }
-    t.textContent = msg; t.style.opacity = "1";
-    clearTimeout(t._tm); t._tm = setTimeout(() => { t.style.opacity = "0"; }, 2200);
-  }
+function toast(m) {
+  let el = document.getElementById("tMsg");
+  if (!el) { el = document.createElement("div"); el.id = "tMsg"; el.style.cssText = "position:fixed;bottom:78px;left:50%;transform:translateX(-50%);background:#111;color:#fff;border:1px solid #fff;padding:8px 14px;border-radius:999px;font-size:12px;z-index:999;"; document.body.appendChild(el); }
+  el.textContent = m; el.style.display = "block"; clearTimeout(el._t); el._t = setTimeout(() => el.style.display = "none", 2200);
+}
+function setTheme(t) { localStorage.setItem("radoi_theme", t); document.body.className = t === "wireframe" ? "theme-wireframe" : (t === "light" ? "theme-light" : ""); }
+setTheme(localStorage.getItem("radoi_theme") || "wireframe");
 
-  function applyAppTheme(theme) {
-    localStorage.setItem("radoi_theme", theme);
-    document.body.classList.remove("theme-light", "theme-wireframe");
-    if (theme === "light") document.body.classList.add("theme-light");
-    else if (theme === "wireframe") document.body.classList.add("theme-wireframe");
-  }
-  applyAppTheme(localStorage.getItem("radoi_theme") || "wireframe");
+function goPage(k) {
+  document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
+  const pg = document.getElementById("page-" + k); if (pg) pg.classList.add("active");
+  document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
+  const m = { home: "nav-home", choices: "nav-home", results: "nav-home", pins: "nav-pins", player: "nav-player", settings: "nav-settings" };
+  const nb = document.getElementById(m[k] || "nav-home"); if (nb) nb.classList.add("active");
+  if (k === "pins") renderPins();
+}
 
-  function navigateToPage(pageKey) {
-    document.querySelectorAll(".app-page").forEach(p => p.classList.remove("active"));
-    const target = document.getElementById("page-" + pageKey);
-    if (target) target.classList.add("active");
-    document.querySelectorAll(".nav-tab").forEach(b => b.classList.remove("active"));
-    const navMap = { home: "nav-home", choices: "nav-home", results: "nav-home", pins: "nav-pins", player: "nav-player", settings: "nav-settings" };
-    const navBtn = document.getElementById(navMap[pageKey] || "nav-home");
-    if (navBtn) navBtn.classList.add("active");
-    if (pageKey === "pins") renderPagedPins();
-  }
-
-  function getPinnedStations() {
-    for (const k of ["radoi_pinned_stations", "svarawave_pinned", "pinnedStations"]) {
-      try { const v = JSON.parse(localStorage.getItem(k) || "null"); if (Array.isArray(v) && v.length) return v; } catch (e) {}
-    }
-    try { return JSON.parse(localStorage.getItem("radoi_pinned_stations") || "[]"); } catch (e) { return []; }
-  }
-  function savePinnedStations(list) { localStorage.setItem("radoi_pinned_stations", JSON.stringify(list)); }
-
-  function getCategoryList() {
-    let cats = [];
-    try { cats = JSON.parse(localStorage.getItem("radoi_pin_categories") || "[]"); } catch (e) {}
-    if (!Array.isArray(cats) || !cats.length) cats = ["General", "News", "Music"];
-    getPinnedStations().forEach(p => { const c = (p.category || "General").trim(); if (c && !cats.includes(c)) cats.push(c); });
-    return cats;
-  }
-  function saveCategoryList(cats) { localStorage.setItem("radoi_pin_categories", JSON.stringify(cats)); }
-  
-  function openPagedPinsScreen() { navigateToPage("pins"); }
-  function promptAddCategoryPage() {
-    const n = prompt("New category page name:"); if (!n || !n.trim()) return;
-    const c = n.trim(), cats = getCategoryList();
-    if (!cats.includes(c)) { cats.push(c); saveCategoryList(cats); }
-    activePinCategory = c; activePinSubPage = 0; renderPagedPins();
-  }
-  function togglePagedPinEdit() {
-    pagedEditMode = !pagedEditMode;
-    const b = document.getElementById("toggleEditPinsBtn"); if (b) b.textContent = pagedEditMode ? "✓ Done" : "✏️ Edit";
-    renderPagedPins();
-  }
-  function moveActiveCategory(d) {
-    const cats = getCategoryList(), i = cats.indexOf(activePinCategory);
-    if (i < 0 || i + d < 0 || i + d >= cats.length) return;
-    [cats[i], cats[i + d]] = [cats[i + d], cats[i]]; saveCategoryList(cats); renderPagedPins();
-  }
-  function renameActiveCategory() {
-    const old = activePinCategory, nxt = prompt("Rename '" + old + "' to:", old);
-    if (!nxt || !nxt.trim() || nxt.trim() === old) return;
-    const c = nxt.trim(); saveCategoryList([...new Set(getCategoryList().map(x => x === old ? c : x))]);
-    const pins = getPinnedStations(); pins.forEach(p => { if ((p.category || "General") === old) p.category = c; });
-    savePinnedStations(pins); activePinCategory = c; renderPagedPins();
-  }
-  function changePinnedSubPage(d) {
-    const items = getPinnedStations().filter(p => (p.category || "General") === activePinCategory);
-    const tp = Math.max(1, Math.ceil(items.length / TILES_PER_PAGE));
-    activePinSubPage = (activePinSubPage + d + tp) % tp; renderPagedPins();
-  }
-  function renderPagedPins() {
-    const cats = getCategoryList(); if (!cats.includes(activePinCategory)) activePinCategory = cats[0];
-    const sel = document.getElementById("pinTargetCatSelect");
-    if (sel) { sel.innerHTML = cats.map(c => `<option value="${c}"${c===activePinCategory?" selected":""}>📌 ${c}</option>`).join(""); sel.onchange = () => { activePinCategory = sel.value; }; }
-    const ctrl = document.getElementById("catEditControls"); if (ctrl) ctrl.style.display = pagedEditMode ? "flex" : "none";
-    const bar = document.getElementById("catTabsBar");
-    if (bar) bar.innerHTML = cats.map(c => `<button class="cat-tab-pill${c===activePinCategory?" active":""}" onclick="activePinCategory='${c.replace(/'/g,"\'")}';activePinSubPage=0;renderPagedPins();">${c} (${getPinnedStations().filter(p=>(p.category||"General")===c).length})</button>`).join("");
-    const catItems = getPinnedStations().map((item, globalIdx) => ({...item, globalIdx})).filter(p => (p.category || "General") === activePinCategory);
-    const tp = Math.max(1, Math.ceil(catItems.length / TILES_PER_PAGE));
-    if (activePinSubPage >= tp) activePinSubPage = tp - 1;
-    const slice = catItems.slice(activePinSubPage * TILES_PER_PAGE, (activePinSubPage + 1) * TILES_PER_PAGE);
-    const hdr = document.getElementById("pinnedPageHeader"); if (hdr) hdr.textContent = `📌 ${activePinCategory} • Page ${activePinSubPage+1}/${tp}`;
-    const grid = document.getElementById("pagedTilesGrid");
-    if (grid) grid.innerHTML = !slice.length ? `<div class="small" style="grid-column:1/-1;text-align:center;padding:24px;">No pins in <strong>${activePinCategory}</strong> yet.</div>` : slice.map(e => {
-      const sn = (e.name || "Station").replace(/</g, "&lt;");
-      return !pagedEditMode ? `<div class="pin-tile" onclick="playPagedPinnedItem(${e.globalIdx})"><div class="pin-tile-title">${sn}</div><div class="pin-tile-sub"><span>${e.type==="song"?"🎧 Song":"📡 Radio"}</span><span>▶ Play</span></div></div>`
-        : `<div class="pin-tile"><div class="pin-tile-title">${sn}</div><div class="pin-tile-actions" style="margin-top:6px;"><button class="badge-btn" style="padding:4px 8px;font-size:11px;" onclick="movePinCategory(${e.globalIdx})">📁 Move</button><button class="badge-btn" style="padding:4px 8px;font-size:11px;" onclick="deletePagedPin(${e.globalIdx})">✕</button></div></div>`;
-    }).join("");
-    const dots = document.getElementById("pageDotsContainer");
-    if (dots) dots.innerHTML = Array.from({length: tp}, (_, i) => `<span class="page-dot${i===activePinSubPage?" active":""}" onclick="activePinSubPage=${i};renderPagedPins();"></span>`).join("");
-  }
-  function deletePagedPin(i) { const l = getPinnedStations(); l.splice(i, 1); savePinnedStations(l); renderPagedPins(); }
-  function movePinCategory(i) { const cats = getCategoryList(), l = getPinnedStations(), it = l[i]; if (!it) return; it.category = cats[(cats.indexOf(it.category || "General") + 1) % cats.length]; savePinnedStations(l); renderPagedPins(); }
-  function pinItemToCategory(name, url, type, artist) {
-    const sel = document.getElementById("pinTargetCatSelect"), cat = (sel && sel.value) ? sel.value : activePinCategory, l = getPinnedStations();
-    if (l.some(x => x.url === url)) return showToast("Already pinned!");
-    l.push({ name, url, type: type || "radio", artist: artist || "", category: cat }); savePinnedStations(l); showToast("Pinned to " + cat);
-  }
-  function pinCurrentToActiveCategory() { if (currentActiveStation) pinItemToCategory(currentActiveStation.name, currentActiveStation.url, state.appMode === "tracks" ? "song" : "radio", currentActiveStation.country || ""); }
-
-  function stopAllAudioClean() {
-    try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
-    try { audio.pause(); audio.removeAttribute("src"); audio.load(); audio.volume = 1.0; } catch (e) {}
-  }
-  function setWaveVisualState(active, label) {
-    const st = document.getElementById("radoiWaveStage"), tx = document.getElementById("waveStatusText"), ob = document.getElementById("overlayPlayBtn");
-    if (st) st.classList.toggle("is-playing", !!active);
-    if (tx && label) tx.textContent = label;
-    if (ob) ob.textContent = active ? "⏸" : "▶";
-  }
-  function startStreamDirect(name, url, isSong, artist) {
-    const myGen = ++streamGenId; stopAllAudioClean();
-    currentActiveStation = { name, url, country: artist || (isSong ? "Song" : "Live FM") };
-    document.getElementById("npModeTag").textContent = isSong ? "ON-DEMAND SONG" : "LIVE 24/7 FM";
-    document.getElementById("npTitle").textContent = name;
-    document.getElementById("npArtist").textContent = artist || (isSong ? "On-Demand" : "Live Radio");
-    const mini = document.getElementById("slimMiniBar"), mt = document.getElementById("miniBarTitle");
-    if (mini && mt) { mt.textContent = name; mini.classList.add("visible"); }
-    const lb = document.getElementById("loopModeBtn"); if (lb) lb.style.display = isSong ? "inline-flex" : "none";
-    setWaveVisualState(true, isSong ? "♪ Playing • Double-tap ↺10s / 10s↻" : "● Live Signal • Tap for controls");
-    if (!isSong && window.RADoiNativeAudio && window.RADoiNativeAudio.play) { try { window.RADoiNativeAudio.play(url, name); } catch (e) {} }
-    else { audio.src = url; audio.play().catch(() => {}); }
-    return myGen;
-  }
-  async function playPagedPinnedItem(idx) {
-    const list = getPinnedStations(), item = list[idx]; if (!item) return;
-    const isSong = item.type === "song"; state.appMode = isSong ? "tracks" : "radio";
-    state.stations = list.filter(x => (isSong ? x.type === "song" : x.type !== "song")).map(x => ({ name: x.name, url: x.url, country: x.artist || "" }));
-    const gen = startStreamDirect(item.name, item.url, isSong, item.artist || ""); showToast("▶ " + item.name);
-    if (!isSong) {
-      setTimeout(async () => {
-        if (gen !== streamGenId) return;
-        const ok = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
-        if (!ok && (audio.paused || audio.readyState < 2)) {
-          try {
-            const r = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=3&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(item.name));
-            const hits = await r.json(); const fresh = Array.isArray(hits) && hits[0] && (hits[0].url_resolved || hits[0].url);
-            if (fresh && gen === streamGenId) { item.url = fresh; savePinnedStations(list); startStreamDirect(item.name, fresh, false, item.artist || ""); }
-          } catch (e) {}
-        }
-      }, 4200);
+// Recover saved pins from ANY previous localStorage key automatically
+function getPins() {
+  const merged = [], seen = new Set();
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i);
+    if (/pin|station|favor/i.test(k)) {
+      try {
+        const arr = JSON.parse(localStorage.getItem(k) || "null");
+        if (Array.isArray(arr)) arr.forEach(x => { if (x && x.url && !seen.has(x.url)) { seen.add(x.url); merged.push(x); } });
+      } catch (e) {}
     }
   }
-  function togglePlay() {
-    const ob = document.getElementById("overlayPlayBtn"), playing = ob && ob.textContent === "⏸";
-    if (playing) { stopAllAudioClean(); setWaveVisualState(false, "Paused • Tap ▶ to resume"); }
-    else if (currentActiveStation && currentActiveStation.url) {
-      const sep = currentActiveStation.url.includes("?") ? "&" : "?";
-      startStreamDirect(currentActiveStation.name, state.appMode === "radio" ? currentActiveStation.url + sep + "_live=" + Date.now() : currentActiveStation.url, state.appMode === "tracks", currentActiveStation.country);
+  return merged;
+}
+function savePins(l) { localStorage.setItem("radoi_pinned_stations", JSON.stringify(l)); }
+function getCats() {
+  let c = []; try { c = JSON.parse(localStorage.getItem("radoi_pin_categories") || "[]"); } catch (e) {}
+  if (!Array.isArray(c) || !c.length) c = ["General", "News", "Music"];
+  getPins().forEach(p => { const cat = (p.category || "General").trim(); if (cat && !c.includes(cat)) c.push(cat); });
+  return c;
+}
+function saveCats(c) { localStorage.setItem("radoi_pin_categories", JSON.stringify(c)); }
+
+function addCat() { const n = prompt("New tab name:"); if (!n || !n.trim()) return; const c = getCats(); if (!c.includes(n.trim())) { c.push(n.trim()); saveCats(c); } actCat = n.trim(); pinPage = 0; renderPins(); }
+function toggleEdit() { editMode = !editMode; document.getElementById("editBtn").textContent = editMode ? "✓ Done" : "✏️ Edit"; renderPins(); }
+function moveCat(d) { const c = getCats(), i = c.indexOf(actCat); if (i < 0 || i + d < 0 || i + d >= c.length) return; [c[i], c[i + d]] = [c[i + d], c[i]]; saveCats(c); renderPins(); }
+function renameCat() { const o = actCat, n = prompt("Rename tab:", o); if (!n || !n.trim() || n.trim() === o) return; const c = n.trim(); saveCats([...new Set(getCats().map(x => x === o ? c : x))]); const p = getPins(); p.forEach(x => { if ((x.category || "General") === o) x.category = c; }); savePins(p); actCat = c; renderPins(); }
+function stepPin(d) { const items = getPins().filter(p => (p.category || "General") === actCat), tp = Math.max(1, Math.ceil(items.length / 6)); pinPage = (pinPage + d + tp) % tp; renderPins(); }
+
+function renderPins() {
+  const cats = getCats(); if (!cats.includes(actCat)) actCat = cats[0];
+  const sel = document.getElementById("catSelect"); if (sel) { sel.innerHTML = cats.map(c => `<option value="${c}"${c===actCat?" selected":""}>📌 ${c}</option>`).join(""); sel.onchange = () => { actCat = sel.value; }; }
+  document.getElementById("catEditRow").style.display = editMode ? "flex" : "none";
+  document.getElementById("catBar").innerHTML = cats.map(c => `<button class="cat-pill${c===actCat?" active":""}" onclick="actCat='${c.replace(/'/g,"\'")}';pinPage=0;renderPins();">${c} (${getPins().filter(p=>(p.category||"General")===c).length})</button>`).join("");
+  const all = getPins(), items = all.map((it, idx) => ({ ...it, idx })).filter(p => (p.category || "General") === actCat);
+  const tp = Math.max(1, Math.ceil(items.length / 6)); if (pinPage >= tp) pinPage = tp - 1;
+  document.getElementById("pinHdr").textContent = `📌 ${actCat} • ${pinPage + 1}/${tp}`;
+  document.getElementById("pinPageTxt").textContent = `Page ${pinPage + 1}/${tp} (Swipe ⇄)`;
+  const slice = items.slice(pinPage * 6, (pinPage + 1) * 6);
+  document.getElementById("pinGrid").innerHTML = !slice.length ? `<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:13px;">No pins in ${actCat} yet.</div>` : slice.map(e => {
+    const nm = (e.name || "Station").replace(/</g, "&lt;");
+    return !editMode ? `<div class="pin-tile" onclick="playPin(${e.idx})"><div class="pin-title">${nm}</div><div style="font-size:11px;opacity:0.75;">${e.type==="song"?"🎧 Song":"📡 Radio"} • ▶</div></div>`
+      : `<div class="pin-tile"><div class="pin-title">${nm}</div><div style="display:flex;gap:4px;"><button style="min-height:36px;padding:4px 8px;" onclick="mvPin(${e.idx})">📁</button><button style="min-height:36px;padding:4px 8px;" onclick="delPin(${e.idx})">✕</button></div></div>`;
+  }).join("");
+}
+function delPin(i) { const l = getPins(); l.splice(i, 1); savePins(l); renderPins(); }
+function mvPin(i) { const c = getCats(), l = getPins(); if (!l[i]) return; l[i].category = c[(c.indexOf(l[i].category || "General") + 1) % c.length]; savePins(l); renderPins(); }
+function addPin(name, url, type, artist) { const sel = document.getElementById("catSelect"), cat = (sel && sel.value) ? sel.value : actCat, l = getPins(); if (l.some(x => x.url === url)) return toast("Already pinned"); l.push({ name, url, type: type || "radio", artist: artist || "", category: cat }); savePins(l); toast("Pinned to " + cat); }
+function pinNow() { if (cur) addPin(cur.name, cur.url, mode === "tracks" ? "song" : "radio", cur.artist || ""); }
+
+function stopAll() {
+  try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.stop) window.RADoiNativeAudio.stop(); } catch (e) {}
+  try { audio.pause(); audio.removeAttribute("src"); audio.load(); } catch (e) {}
+}
+function setWave(on, txt) {
+  document.getElementById("waveStage").classList.toggle("is-playing", !!on);
+  if (txt) document.getElementById("waveTxt").textContent = txt;
+  document.getElementById("hudPlayBtn").textContent = on ? "⏸" : "▶";
+}
+function startPlay(name, url, isSong, artist) {
+  const g = ++genId; stopAll(); cur = { name, url, artist: artist || "" }; mode = isSong ? "tracks" : "radio";
+  document.getElementById("npTag").textContent = isSong ? "ON-DEMAND SONG" : "LIVE 24/7 FM";
+  document.getElementById("npTitle").textContent = name;
+  document.getElementById("npSub").textContent = artist || (isSong ? "On-Demand" : "Live Radio");
+  document.getElementById("loopBtn").style.display = isSong ? "inline-flex" : "none";
+  setWave(true, isSong ? "♪ Playing • Double-tap ↺10s / 10s↻" : "● Live Signal • Tap for controls");
+  if (!isSong && window.RADoiNativeAudio && window.RADoiNativeAudio.play) { try { window.RADoiNativeAudio.play(url, name); } catch (e) {} }
+  else { audio.src = url; audio.play().catch(() => {}); }
+  return g;
+}
+async function playPin(idx) {
+  const l = getPins(), it = l[idx]; if (!it) return;
+  const isS = it.type === "song";
+  queue = l.filter(x => isS ? x.type === "song" : x.type !== "song").map(x => ({ name: x.name, url: x.url, artist: x.artist || "" }));
+  const g = startPlay(it.name, it.url, isS, it.artist || ""); toast("▶ " + it.name);
+  if (!isS) setTimeout(async () => {
+    if (g !== genId) return;
+    const ok = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
+    if (!ok && (audio.paused || audio.readyState < 2)) {
+      try {
+        const r = await fetch("https://de1.api.radio-browser.info/json/stations/search?limit=3&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(it.name));
+        const d = await r.json(), f = Array.isArray(d) && d[0] && (d[0].url_resolved || d[0].url);
+        if (f && g === genId) { it.url = f; savePins(l); startPlay(it.name, f, false, it.artist || ""); }
+      } catch (e) {}
     }
-  }
-  function stepPlaylist(d) {
-    if (!state.stations.length) return;
-    const ci = state.stations.findIndex(s => currentActiveStation && (s.url === currentActiveStation.url || s.name === currentActiveStation.name));
-    const nxt = state.stations[((ci >= 0 ? ci : 0) + d + state.stations.length) % state.stations.length];
-    if (nxt) startStreamDirect(nxt.name, nxt.url, state.appMode === "tracks", nxt.country || "");
-  }
-  const skipCurrent = () => stepPlaylist(1), prevChannelOrTrack = () => stepPlaylist(-1);
-  function playDirectLiveStream(n, u) { state.appMode = "radio"; state.stations = cachedRadioHits.map(s => ({ name: (s.name || "Radio").trim(), url: s.url_resolved || s.url || "", country: s.country || "Live FM" })).filter(x => x.url); startStreamDirect(n, u, false, "Live FM"); }
-  function playDirectSongTrack(t, a, u) { state.appMode = "tracks"; startStreamDirect(t, u, true, a); }
+  }, 4200);
+}
+function togglePlay() {
+  const on = document.getElementById("hudPlayBtn").textContent === "⏸";
+  if (on) { stopAll(); setWave(false, "Paused • Tap ▶ to resume"); }
+  else if (cur) { const sep = cur.url.includes("?") ? "&" : "?"; startPlay(cur.name, mode === "radio" ? cur.url + sep + "_live=" + Date.now() : cur.url, mode === "tracks", cur.artist); }
+}
+function stepQ(d) { if (!queue.length) return; const i = queue.findIndex(x => cur && x.url === cur.url); const n = queue[((i >= 0 ? i : 0) + d + queue.length) % queue.length]; if (n) startPlay(n.name, n.url, mode === "tracks", n.artist); }
 
-  async function runPdfStep1Search(oq) {
-    const inp = document.getElementById("capsuleSearchInput"), q = (oq !== undefined ? oq : (inp ? inp.value : "")).trim();
-    if (!q) return navigateToPage("pins");
-    document.getElementById("choiceQueryBadge").textContent = 'Search: "' + q + '"';
-    document.getElementById("choiceRadioSummary").textContent = "Searching live radio channels...";
-    document.getElementById("choiceSongSummary").textContent = "Searching on-demand songs...";
-    cachedRadioHits = []; cachedSongHits = []; navigateToPage("choices");
-    fetch("https://de1.api.radio-browser.info/json/stations/search?limit=24&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r => r.json()).then(d => { cachedRadioHits = Array.isArray(d) ? d : []; document.getElementById("choiceRadioSummary").textContent = cachedRadioHits.length + " live radio channels found"; }).catch(() => {});
-    fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r => r.json()).then(j => { cachedSongHits = (j && Array.isArray(j.data)) ? j.data.slice(0, 20) : []; document.getElementById("choiceSongSummary").textContent = cachedSongHits.length + " songs found"; }).catch(() => {});
-  }
-  function changeResultsSubPage(d) { const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits, tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE)); activeResultsPage = (activeResultsPage + d + tp) % tp; renderPagedResultsSlice(); }
-  function openChoiceList(kind) { activeResultsKind = kind; activeResultsPage = 0; navigateToPage("results"); renderPagedPins(); document.getElementById("resultsListTitle").textContent = kind === "radio" ? "📡 Radio Channels" : "🎧 Songs"; renderPagedResultsSlice(); }
-  function renderPagedResultsSlice() {
-    const el = document.getElementById("unifiedOptionsList"), pager = document.getElementById("resultsPagerBar"), ind = document.getElementById("resultsPageIndicator");
-    const arr = activeResultsKind === "radio" ? cachedRadioHits : cachedSongHits;
-    if (!arr.length) { if (pager) pager.style.display = "none"; el.innerHTML = '<div class="small" style="padding:16px;text-align:center;">No matches found.</div>'; return; }
-    const tp = Math.max(1, Math.ceil(arr.length / RESULTS_PER_PAGE)); if (pager) pager.style.display = tp > 1 ? "flex" : "none"; if (ind) ind.textContent = `Page ${activeResultsPage+1}/${tp}`;
-    const slice = arr.slice(activeResultsPage * RESULTS_PER_PAGE, (activeResultsPage + 1) * RESULTS_PER_PAGE);
-    el.innerHTML = activeResultsKind === "radio" ? slice.map(st => {
-      const u = (st.url_resolved || st.url || "").replace(/'/g, "\'"), n = (st.name || "Radio").trim().replace(/</g, "&lt;").replace(/'/g, "\'");
-      return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;border-radius:10px;border:1px solid rgba(255,255,255,0.25);"><div style="min-width:0;flex:1;" onclick="playDirectLiveStream('${n}','${u}')"><div class="clamp-2" style="font-weight:700;">📡 ${n}</div><div class="small">${st.country||"Live FM"}</div></div><div style="display:flex;gap:6px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','radio','')">📌</button><button class="primary-btn" onclick="playDirectLiveStream('${n}','${u}')">▶</button></div></div>`;
-    }).join("") : slice.map(tr => {
-      const u = ("https://discoveryprovider.audius.co/v1/tracks/" + tr.id + "/stream?app_name=RADoi").replace(/'/g, "\'"), n = (tr.title || "Track").trim().replace(/</g, "&lt;").replace(/'/g, "\'"), a = ((tr.user && tr.user.name) || "Artist").replace(/</g, "&lt;").replace(/'/g, "\'");
-      return `<div class="item-row" style="display:flex;justify-content:space-between;align-items:center;border-radius:10px;border:1px solid rgba(255,255,255,0.25);"><div style="min-width:0;flex:1;" onclick="playDirectSongTrack('${n}','${a}','${u}')"><div class="clamp-2" style="font-weight:700;">🎧 ${n}</div><div class="small">${a}</div></div><div style="display:flex;gap:6px;"><button class="badge-btn" onclick="pinItemToCategory('${n}','${u}','song','${a}')">📌</button><button class="primary-btn" onclick="playDirectSongTrack('${n}','${a}','${u}')">▶</button></div></div>`;
-    }).join("");
-  }
+async function doSearch(oq) {
+  const q = (oq !== undefined ? oq : document.getElementById("qInput").value).trim();
+  if (!q) return goPage("pins");
+  document.getElementById("qLabel").textContent = '"' + q + '"';
+  document.getElementById("radCount").textContent = "Searching radio...";
+  document.getElementById("songCount").textContent = "Searching songs...";
+  radHits = []; songHits = []; goPage("choices");
+  fetch("https://de1.api.radio-browser.info/json/stations/search?limit=24&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(q)).then(r => r.json()).then(d => { radHits = Array.isArray(d) ? d : []; document.getElementById("radCount").textContent = radHits.length + " radio channels found"; }).catch(() => {});
+  fetch("https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi").then(r => r.json()).then(j => { songHits = (j && Array.isArray(j.data)) ? j.data.slice(0, 20) : []; document.getElementById("songCount").textContent = songHits.length + " songs found"; }).catch(() => {});
+}
+function openList(k) { resKind = k; resPage = 0; goPage("results"); renderPins(); document.getElementById("listTitle").textContent = k === "radio" ? "📡 Radio" : "🎧 Songs"; renderRes(); }
+function stepRes(d) { const a = resKind === "radio" ? radHits : songHits, tp = Math.max(1, Math.ceil(a.length / 4)); resPage = (resPage + d + tp) % tp; renderRes(); }
+function renderRes() {
+  const a = resKind === "radio" ? radHits : songHits, tp = Math.max(1, Math.ceil(a.length / 4));
+  document.getElementById("resPageTxt").textContent = `Page ${resPage + 1}/${tp} (Swipe ⇄)`;
+  const sl = a.slice(resPage * 4, (resPage + 1) * 4);
+  document.getElementById("resultsBox").innerHTML = !sl.length ? '<div style="padding:16px;text-align:center;">No matches found.</div>' : sl.map(x => {
+    const u = resKind === "radio" ? (x.url_resolved || x.url || "") : ("https://discoveryprovider.audius.co/v1/tracks/" + x.id + "/stream?app_name=RADoi");
+    const n = (resKind === "radio" ? x.name : x.title) || "Item", sub = resKind === "radio" ? (x.country || "Live FM") : ((x.user && x.user.name) || "Artist");
+    const eu = u.replace(/'/g, "\'"), en = n.replace(/</g, "&lt;").replace(/'/g, "\'"), es = sub.replace(/</g, "&lt;").replace(/'/g, "\'");
+    return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px dashed rgba(255,255,255,0.4);border-radius:10px;"><div style="min-width:0;flex:1;" onclick="playHit('${en}','${eu}',${resKind==='songs'},'${es}')"><div class="pin-title">${en}</div><div style="font-size:11px;opacity:0.75;">${es}</div></div><div style="display:flex;gap:6px;"><button onclick="addPin('${en}','${eu}','${resKind==='songs'?'song':'radio'}','${es}')">📌</button><button class="primary-btn" onclick="playHit('${en}','${eu}',${resKind==='songs'},'${es}')">▶</button></div></div>`;
+  }).join("");
+}
+function playHit(n, u, isS, sub) {
+  queue = (isS ? songHits : radHits).map(x => ({ name: (isS ? x.title : x.name) || "Item", url: isS ? ("https://discoveryprovider.audius.co/v1/tracks/" + x.id + "/stream?app_name=RADoi") : (x.url_resolved || x.url || ""), artist: sub })).filter(x => x.url);
+  startPlay(n, u, isS, sub);
+}
 
-  function revealYoutubeHud() { const h = document.getElementById("ytOverlayHud"); if (!h) return; h.classList.add("visible"); clearTimeout(hudHideTimer); hudHideTimer = setTimeout(() => h.classList.remove("visible"), 3000); }
-  function handleStagePrevAction() { revealYoutubeHud(); if (state.appMode === "tracks") audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); else prevChannelOrTrack(); }
-  function handleStageNextAction() { revealYoutubeHud(); if (state.appMode === "tracks") audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : audio.currentTime + 10, (audio.currentTime || 0) + 10); else skipCurrent(); }
-  function cycleSongLoopMode() { songLoopMode = songLoopMode === "off" ? "one" : (songLoopMode === "one" ? "all" : "off"); audio.loop = songLoopMode === "one"; const b = document.getElementById("loopModeBtn"); if (b) b.textContent = "🔁 Loop: " + songLoopMode; }
-  function toggleStableVolume() { stableVolumeEnabled = !stableVolumeEnabled; localStorage.setItem("radoi_stable_vol", stableVolumeEnabled); const b = document.getElementById("stableVolBtn"); if (b) b.textContent = stableVolumeEnabled ? "🔊 Stable Volume: On" : "🔈 Stable Volume: Off"; }
-  function startVoiceSearch() { if (window.RADoiVoice && window.RADoiVoice.start) window.RADoiVoice.start("capsuleSearchInput"); else showToast("Voice search ready on device"); }
-  window.onNativeVoiceResult = function(id, txt) { const c = (txt || "").trim(); if (!c) return; const el = document.getElementById("capsuleSearchInput"); if (el) el.value = c; runPdfStep1Search(c); };
-  function bindSwipe(elId, onSwipe) { const el = document.getElementById(elId); if (!el) return; let sx = 0, sy = 0; el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true }); el.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) onSwipe(dx < 0 ? 1 : -1); }, { passive: true }); }
-  bindSwipe("page-pins", d => changePinnedSubPage(d));
-  bindSwipe("page-results", d => changeResultsSubPage(d));
-  (function() { const st = document.getElementById("radoiWaveStage"); if (!st) return; let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target && e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) handleStagePrevAction(); else handleStageNextAction(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytOverlayHud"); if (h && h.classList.contains("visible")) h.classList.remove("visible"); else revealYoutubeHud(); }, 280); } }); })();
+function showHud() { const h = document.getElementById("ytHud"); h.classList.add("show"); clearTimeout(hudTm); hudTm = setTimeout(() => h.classList.remove("show"), 2800); }
+function stagePrev() { showHud(); if (mode === "tracks") audio.currentTime = Math.max(0, (audio.currentTime || 0) - 10); else stepQ(-1); }
+function stageNext() { showHud(); if (mode === "tracks") audio.currentTime = Math.min(isFinite(audio.duration) ? audio.duration : audio.currentTime + 10, (audio.currentTime || 0) + 10); else stepQ(1); }
+function cycleLoop() { loopMode = loopMode === "off" ? "one" : (loopMode === "one" ? "all" : "off"); audio.loop = loopMode === "one"; document.getElementById("loopBtn").textContent = "🔁 " + loopMode; }
+function cycleSleep() { sleepMin = sleepMin === 0 ? 15 : (sleepMin === 15 ? 30 : 0); clearTimeout(sleepTm); document.getElementById("sleepBtn").textContent = sleepMin ? `⏲ ${sleepMin}m` : "⏲ Sleep"; if (sleepMin) sleepTm = setTimeout(() => { stopAll(); setWave(false, "Sleep timer stopped playback"); }, sleepMin * 60000); }
+function toggleStable() { const b = document.getElementById("stableBtn"); b.textContent = b.textContent.includes("On") ? "🔈 Stable Vol: Off" : "🔊 Stable Vol: On"; }
+function exportPins() { toast(getPins().length + " saved pins active"); }
+function startMic() { if (window.RADoiVoice && window.RADoiVoice.start) window.RADoiVoice.start("qInput"); else toast("Voice ready"); }
+window.onNativeVoiceResult = function(id, txt) { if (txt) { document.getElementById("qInput").value = txt.trim(); doSearch(txt.trim()); } };
 
+function bindSwipe(id, fn) { const el = document.getElementById(id); let sx = 0, sy = 0; el.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true }); el.addEventListener("touchend", e => { const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.3) fn(dx < 0 ? 1 : -1); }, { passive: true }); }
+bindSwipe("page-pins", stepPin);
+bindSwipe("page-results", stepRes);
+(function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 </script>
+</body>
+</html>
