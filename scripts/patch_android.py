@@ -132,28 +132,6 @@ if "MediaSession" not in txt:
     idx = txt.rfind("}")
     txt = txt[:idx] + native_ms
 
-
-if "WAKE_LOCK" not in txt:
-    txt = txt.replace("android.permission.INTERNET", "android.permission.INTERNET\"/>\n    <uses-permission android:name=\"android.permission.WAKE_LOCK")
-    wl_code = '''
-    private android.os.PowerManager.WakeLock radoiWakeLock;
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (radoiWakeLock == null) {
-            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
-            if (pm != null) {
-                radoiWakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "RADoi::StreamWakeLock");
-                radoiWakeLock.setReferenceCounted(false);
-            }
-        }
-        if (radoiWakeLock != null && !radoiWakeLock.isHeld()) radoiWakeLock.acquire();
-    }
-}
-'''
-    idx = txt.rfind("}")
-    txt = txt[:idx] + wl_code
-
 with open(p, "w", encoding="utf-8") as f:
     f.write(txt)
 print("scripts/patch_android.py verified!")
