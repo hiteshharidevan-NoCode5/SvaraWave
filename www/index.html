@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.40</title>
+<title>RADoi • v1.0.41</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -355,6 +355,144 @@ function bindSwipe(id, fn) { const el = document.getElementById(id); let sx = 0,
 bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
+
+  // --- v1.0.41: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  async function searchOpenRadio(q) {
+    const clean = q.trim();
+    const tagQ = clean.toLowerCase().replace(/\s+/g, "");
+    const urls = [
+      "https://de1.api.radio-browser.info/json/stations/search?limit=20&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&name=" + encodeURIComponent(clean),
+      "https://fi1.api.radio-browser.info/json/stations/search?limit=20&hidebroken=true&lastcheckok=1&order=clickcount&reverse=true&tag=" + encodeURIComponent(tagQ)
+    ];
+    const results = await Promise.all(urls.map(u => fetch(u).then(r => r.json()).catch(() => [])));
+    const merged = [], seen = new Set();
+    results.flat().forEach(st => {
+      const u = st && (st.url_resolved || st.url);
+      if (u && !seen.has(u)) { seen.add(u); merged.push(st); }
+    });
+    return merged.slice(0, 32);
+  }
+
+  async function searchOpenSongs(q) {
+    const audiusUrl = "https://discoveryprovider.audius.co/v1/tracks/search?query=" + encodeURIComponent(q) + "&app_name=RADoi";
+    const iaUrl = "https://archive.org/advancedsearch.php?q=" + encodeURIComponent("(" + q + ") AND mediatype:(audio)") + "&fl[]=identifier,title,creator&sort[]=downloads+desc&rows=16&page=1&output=json";
+    const [audRes, iaRes] = await Promise.all([
+      fetch(audiusUrl).then(r => r.json()).catch(() => null),
+      fetch(iaUrl).then(r => r.json()).catch(() => null)
+    ]);
+    const list = [];
+    if (audRes && Array.isArray(audRes.data)) {
+      audRes.data.slice(0, 14).forEach(tr => {
+        list.push({
+          title: tr.title || "Track",
+          artist: ((tr.user && tr.user.name) || "Audius Artist") + " • Audius",
+          streamUrl: "https://discoveryprovider.audius.co/v1/tracks/" + tr.id + "/stream?app_name=RADoi"
+        });
+      });
+    }
+    const docs = iaRes && iaRes.response && Array.isArray(iaRes.response.docs) ? iaRes.response.docs : [];
+    docs.forEach(doc => {
+      if (!doc.identifier) return;
+      const creator = Array.isArray(doc.creator) ? doc.creator[0] : (doc.creator || "Internet Archive");
+      list.push({
+        title: doc.title || doc.identifier,
+        artist: creator + " • Archive.org",
+        streamUrl: "https://archive.org/download/" + encodeURIComponent(doc.identifier) + "/" + encodeURIComponent(doc.identifier) + "_vbr.m3u",
+        iaId: doc.identifier
+      });
+    });
+    return list;
+  }
+
+  doSearch = async function(oq) {
+    const q = (oq !== undefined ? oq : document.getElementById("qInput").value).trim();
+    if (!q) return goPage("pins");
+    document.getElementById("qLabel").textContent = '"' + q + '"';
+    document.getElementById("radCount").textContent = "Searching live FM & genre tags...";
+    document.getElementById("songCount").textContent = "Searching Audius & Internet Archive...";
+    radHits = []; songHits = []; goPage("choices");
+
+    searchOpenRadio(q).then(list => {
+      radHits = list;
+      document.getElementById("radCount").textContent = radHits.length + " radio channels found (Name + Genre)";
+    });
+    searchOpenSongs(q).then(list => {
+      songHits = list;
+      document.getElementById("songCount").textContent = songHits.length + " songs/sessions found (Audius + Archive.org)";
+    });
+  };
+
+  // Resolve exact playable MP3 inside an Internet Archive item when tapped
+  async function resolveArchiveMp3(iaId, fallbackUrl) {
+    try {
+      const meta = await fetch("https://archive.org/metadata/" + encodeURIComponent(iaId) + "/files").then(r => r.json());
+      const files = meta && Array.isArray(meta.result) ? meta.result : [];
+      const mp3 = files.find(f => f.name && f.name.toLowerCase().endsWith(".mp3") && !f.name.includes("_64kb"));
+      if (mp3) return "https://archive.org/download/" + encodeURIComponent(iaId) + "/" + encodeURIComponent(mp3.name);
+    } catch (e) {}
+    return fallbackUrl;
+  }
+
+  renderRes = function() {
+    const a = resKind === "radio" ? radHits : songHits, tp = Math.max(1, Math.ceil(a.length / 4));
+    if (resPage >= tp) resPage = tp - 1;
+    document.getElementById("resPageTxt").textContent = `Page ${resPage + 1}/${tp} (Swipe ⇄)`;
+    const sl = a.slice(resPage * 4, (resPage + 1) * 4);
+    document.getElementById("resultsBox").innerHTML = !sl.length ? '<div style="padding:16px;text-align:center;">No matches found.</div>' : sl.map((x, idx) => {
+      const globalIdx = resPage * 4 + idx;
+      const n = (resKind === "radio" ? x.name : x.title) || "Item";
+      const sub = resKind === "radio" ? (x.country || x.tags || "Live FM") : (x.artist || "On-Demand");
+      const en = n.replace(/</g, "&lt;").replace(/'/g, "\'"), es = sub.replace(/</g, "&lt;").replace(/'/g, "\'");
+      return `<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 10px;border:1px dashed rgba(255,255,255,0.4);border-radius:10px;"><div style="min-width:0;flex:1;" onclick="playResultIdx(${globalIdx})"><div class="pin-title">${en}</div><div style="font-size:11px;opacity:0.75;">${es}</div></div><div style="display:flex;gap:6px;"><button onclick="pinResultIdx(${globalIdx})">📌</button><button class="primary-btn" onclick="playResultIdx(${globalIdx})">▶</button></div></div>`;
+    }).join("");
+  };
+
+  async function playResultIdx(i) {
+    if (resKind === "radio") {
+      const st = radHits[i]; if (!st) return;
+      const u = st.url_resolved || st.url || "";
+      queue = radHits.map(s => ({ name: s.name || "Radio", url: s.url_resolved || s.url || "", artist: s.country || "Live FM" })).filter(x => x.url);
+      startPlay(st.name || "Radio", u, false, st.country || "Live FM");
+    } else {
+      const tr = songHits[i]; if (!tr) return;
+      toast("Loading " + tr.title + "...");
+      const finalUrl = tr.iaId ? await resolveArchiveMp3(tr.iaId, tr.streamUrl) : tr.streamUrl;
+      tr.streamUrl = finalUrl;
+      queue = songHits.map(s => ({ name: s.title, url: s.streamUrl, artist: s.artist }));
+      startPlay(tr.title, finalUrl, true, tr.artist);
+    }
+  }
+
+  async function pinResultIdx(i) {
+    if (resKind === "radio") {
+      const st = radHits[i]; if (!st) return;
+      addPin(st.name || "Radio", st.url_resolved || st.url || "", "radio", st.country || "Live FM");
+    } else {
+      const tr = songHits[i]; if (!tr) return;
+      const finalUrl = tr.iaId ? await resolveArchiveMp3(tr.iaId, tr.streamUrl) : tr.streamUrl;
+      addPin(tr.title, finalUrl, "song", tr.artist);
+    }
+  }
+
+  // Mid-Session Live Stream Watchdog: Auto-reconnects paused/dropped News & FM channels
+  let stallCount = 0;
+  setInterval(() => {
+    const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
+    if (!isPlayingUi || mode !== "radio" || !cur || !cur.url) { stallCount = 0; return; }
+    const nativeActive = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
+    const htmlActive = !audio.paused && audio.readyState >= 2 && !audio.ended;
+    if (nativeActive || htmlActive) {
+      stallCount = 0;
+    } else {
+      stallCount++;
+      if (stallCount >= 2) {
+        stallCount = 0;
+        const sep = cur.url.includes("?") ? "&" : "?";
+        setWave(true, "↻ Reconnecting live stream...");
+        startPlay(cur.name, cur.url + sep + "_rc=" + Date.now(), false, cur.artist);
+      }
+    }
+  }, 4000);
 </script>
 </body>
 </html>
