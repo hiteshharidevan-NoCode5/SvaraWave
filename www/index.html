@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.44</title>
+<title>RADoi • v1.0.45</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -77,7 +77,7 @@
   body.theme-wireframe .pin-tile.drag-over { outline: 2px dashed #ffffff; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.44: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.45: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -87,7 +87,7 @@
   const _v44StartPlay = startPlay;
   startPlay = function(name, url, isSong, artist) {
     const isHls = typeof url === "string" && url.toLowerCase().includes(".m3u8");
-    if (isHls && window.Hls && Hls.isSupported() && !(window.RADoiNativeAudio && window.RADoiNativeAudio.play)) {
+    if (isHls && window.Hls && Hls.isSupported()) {
       const g = ++genId;
       stopAll();
       cur = { name, url, artist: artist || "" };
@@ -100,6 +100,12 @@
       activeHls.loadSource(url);
       activeHls.attachMedia(audio);
       activeHls.on(Hls.Events.MANIFEST_PARSED, () => { audio.play().catch(() => {}); });
+      activeHls.on(Hls.Events.ERROR, (ev, data) => {
+        if (data && data.fatal && url.startsWith("https://")) {
+          const httpUrl = "http://" + url.slice(8);
+          try { activeHls.loadSource(httpUrl); } catch (e) {}
+        }
+      });
       return g;
     }
     return _v44StartPlay(name, url, isSong, artist);
@@ -396,7 +402,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.44: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.45: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -534,7 +540,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.44: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.45: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -605,7 +611,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.44: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.45: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
