@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.41</title>
+<title>RADoi • v1.0.42</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -69,6 +69,12 @@
     -webkit-text-fill-color: transparent;
     color: #475569;
   }
+
+  .pin-tile { user-select: none; -webkit-user-select: none; transition: transform 0.14s ease, opacity 0.14s ease; }
+  .pin-tile.dragging { opacity: 0.45; transform: scale(1.06); border: 2px solid #2dd4bf !important; z-index: 20; }
+  body.theme-wireframe .pin-tile.dragging { border: 2px solid #ffffff !important; }
+  .pin-tile.drag-over { outline: 2px dashed #2dd4bf; outline-offset: -2px; transform: scale(0.96); }
+  body.theme-wireframe .pin-tile.drag-over { outline: 2px dashed #ffffff; }
 </style>
 </head>
 <body class="theme-wireframe">
@@ -260,8 +266,8 @@ function renderPins() {
   const slice = items.slice(pinPage * 6, (pinPage + 1) * 6);
   document.getElementById("pinGrid").innerHTML = !slice.length ? `<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:13px;">No pins in ${actCat} yet.</div>` : slice.map(e => {
     const nm = (e.name || "Station").replace(/</g, "&lt;");
-    return !editMode ? `<div class="pin-tile" onclick="playPin(${e.idx})"><div class="pin-title">${nm}</div><div style="font-size:11px;opacity:0.75;">${e.type==="song"?"🎧 Song":"📡 Radio"} • ▶</div></div>`
-      : `<div class="pin-tile"><div class="pin-title">${nm}</div><div style="display:flex;gap:4px;"><button style="min-height:36px;padding:4px 8px;" onclick="mvPin(${e.idx})">📁</button><button style="min-height:36px;padding:4px 8px;" onclick="delPin(${e.idx})">✕</button></div></div>`;
+    return !editMode ? `<div class="pin-tile" data-gidx="${e.idx}" onclick="if(!window.__justDragged)playPin(${e.idx})"><div class="pin-title">${nm}</div><div style="font-size:11px;opacity:0.75;">${e.type==="song"?"🎧 Song":"📡 Radio"} • ▶</div></div>`
+      : `<div class="pin-tile" data-gidx="${e.idx}"><div class="pin-title">${nm}</div><div style="display:flex;gap:4px;"><button style="min-height:36px;padding:4px 8px;" onclick="mvPin(${e.idx})">📁</button><button style="min-height:36px;padding:4px 8px;" onclick="delPin(${e.idx})">✕</button></div></div>`;
   }).join("");
 }
 function delPin(i) { const l = getPins(); l.splice(i, 1); savePins(l); renderPins(); }
@@ -356,7 +362,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.41: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.42: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -493,6 +499,77 @@ bindSwipe("page-results", stepRes);
       }
     }
   }, 4000);
+
+  // --- v1.0.42: Long-Press Drag-and-Drop Tile Reordering ---
+  (function attachTileDragReorder() {
+    const grid = document.getElementById("pinGrid");
+    if (!grid) return;
+    let holdTimer = null, dragTile = null, dragSrcIdx = null, hoverTile = null;
+    window.__justDragged = false;
+
+    function clearDragState() {
+      if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+      if (dragTile) dragTile.classList.remove("dragging");
+      if (hoverTile) hoverTile.classList.remove("drag-over");
+      dragTile = null; hoverTile = null; dragSrcIdx = null;
+    }
+
+    grid.addEventListener("touchstart", (e) => {
+      const tile = e.target.closest(".pin-tile[data-gidx]");
+      if (!tile || e.target.closest("button")) return;
+      const gidx = parseInt(tile.getAttribute("data-gidx"), 10);
+      if (isNaN(gidx)) return;
+      holdTimer = setTimeout(() => {
+        dragTile = tile;
+        dragSrcIdx = gidx;
+        window.__justDragged = true;
+        tile.classList.add("dragging");
+        if (navigator.vibrate) try { navigator.vibrate(25); } catch (err) {}
+        toast("Drag onto another tile to reorder");
+      }, 350);
+    }, { passive: true });
+
+    grid.addEventListener("touchmove", (e) => {
+      if (!dragTile) {
+        if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+        return;
+      }
+      e.preventDefault();
+      const t = e.touches[0];
+      const under = document.elementFromPoint(t.clientX, t.clientY);
+      const targetTile = under && under.closest ? under.closest(".pin-tile[data-gidx]") : null;
+      if (hoverTile && hoverTile !== targetTile) hoverTile.classList.remove("drag-over");
+      if (targetTile && targetTile !== dragTile) {
+        hoverTile = targetTile;
+        hoverTile.classList.add("drag-over");
+      } else {
+        hoverTile = null;
+      }
+    }, { passive: false });
+
+    grid.addEventListener("touchend", () => {
+      if (dragTile && hoverTile && dragSrcIdx !== null) {
+        const dstIdx = parseInt(hoverTile.getAttribute("data-gidx"), 10);
+        if (!isNaN(dstIdx) && dstIdx !== dragSrcIdx) {
+          const pins = getPins();
+          if (pins[dragSrcIdx] && pins[dstIdx]) {
+            const moved = pins.splice(dragSrcIdx, 1)[0];
+            pins.splice(dstIdx, 0, moved);
+            savePins(pins);
+            renderPins();
+            toast("Tile moved");
+          }
+        }
+      }
+      clearDragState();
+      setTimeout(() => { window.__justDragged = false; }, 120);
+    }, { passive: true });
+
+    grid.addEventListener("touchcancel", () => {
+      clearDragState();
+      window.__justDragged = false;
+    }, { passive: true });
+  })();
 </script>
 </body>
 </html>
