@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.45</title>
+<title>RADoi • v1.0.46</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -75,9 +75,50 @@
   body.theme-wireframe .pin-tile.dragging { border: 2px solid #ffffff !important; }
   .pin-tile.drag-over { outline: 2px dashed #2dd4bf; outline-offset: -2px; transform: scale(0.96); }
   body.theme-wireframe .pin-tile.drag-over { outline: 2px dashed #ffffff; }
+
+  .song-progress-wrap {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 16px;
+    display: none;
+    align-items: flex-end;
+    cursor: pointer;
+    z-index: 6;
+  }
+  .song-progress-track {
+    width: 100%;
+    height: 3px;
+    background: rgba(255, 255, 255, 0.16);
+    position: relative;
+    overflow: hidden;
+  }
+  body.theme-light .song-progress-track {
+    background: rgba(15, 23, 42, 0.14);
+  }
+  .song-progress-fill {
+    height: 100%;
+    width: 0%;
+    background: rgba(45, 212, 191, 0.65);
+    transition: width 0.25s linear;
+  }
+  body.theme-wireframe .song-progress-fill {
+    background: rgba(255, 255, 255, 0.72);
+  }
+  body.theme-light .song-progress-fill {
+    background: rgba(13, 148, 136, 0.7);
+  }
+  .song-timer-label {
+    font-size: 11px;
+    opacity: 0.72;
+    margin-top: 4px;
+    display: none;
+    font-variant-numeric: tabular-nums;
+  }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.45: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.46: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -109,6 +150,64 @@
       return g;
     }
     return _v44StartPlay(name, url, isSong, artist);
+  };
+
+  // --- v1.0.46: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  function fmtSec(sec) {
+    if (!isFinite(sec) || sec < 0) return "--:--";
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return String(m).padStart(2, "0") + ":" + String(s).padStart(2, "0");
+  }
+
+  function updateSongProgressUI() {
+    const wrap = document.getElementById("songProgressWrap");
+    const fill = document.getElementById("songProgressFill");
+    const lbl = document.getElementById("songTimerLabel");
+    if (!wrap || !fill || !lbl) return;
+
+    if (mode !== "tracks") {
+      wrap.style.display = "none";
+      lbl.style.display = "none";
+      fill.style.width = "0%";
+      return;
+    }
+
+    wrap.style.display = "flex";
+    lbl.style.display = "inline-block";
+
+    const curT = audio.currentTime || 0;
+    const dur = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    const pct = dur ? Math.min(100, (curT / dur) * 100) : 0;
+    fill.style.width = pct.toFixed(2) + "%";
+
+    let qTxt = "";
+    if (Array.isArray(queue) && queue.length > 1) {
+      const idx = queue.findIndex(x => cur && x.url === cur.url);
+      if (idx >= 0) qTxt = " • " + (idx + 1) + "/" + queue.length;
+    }
+    lbl.textContent = fmtSec(curT) + " / " + (dur ? fmtSec(dur) : "--:--") + qTxt;
+  }
+
+  function seekFromProgressBar(e) {
+    if (mode !== "tracks" || !isFinite(audio.duration) || audio.duration <= 0) return;
+    const wrap = document.getElementById("songProgressWrap");
+    if (!wrap) return;
+    const r = wrap.getBoundingClientRect();
+    const ratio = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    audio.currentTime = ratio * audio.duration;
+    updateSongProgressUI();
+  }
+
+  audio.addEventListener("timeupdate", updateSongProgressUI);
+  audio.addEventListener("loadedmetadata", updateSongProgressUI);
+  audio.addEventListener("ended", updateSongProgressUI);
+
+  const _v46StartPlay = startPlay;
+  startPlay = function(name, url, isSong, artist) {
+    const res = _v46StartPlay(name, url, isSong, artist);
+    updateSongProgressUI();
+    return res;
   };
 </script>
 </head>
@@ -199,6 +298,10 @@
           <path class="wave-path" d="M0,37 Q30,5 60,37 T120,37 T180,37 T240,37 T300,37 T360,37 T420,37 T480,37 T540,37 T600,37" />
         </svg>
         <span id="waveTxt" style="font-size:11px;opacity:0.75;">Tap for controls • Double-tap ⇄</span>
+        <span id="songTimerLabel" class="song-timer-label">00:00 / --:--</span>
+        <div id="songProgressWrap" class="song-progress-wrap" onclick="event.stopPropagation(); seekFromProgressBar(event);">
+          <div class="song-progress-track"><div id="songProgressFill" class="song-progress-fill"></div></div>
+        </div>
         <div class="yt-hud" id="ytHud">
           <button class="yt-btn" onclick="event.stopPropagation();stagePrev();">⏮</button>
           <button class="yt-btn primary-btn" id="hudPlayBtn" onclick="event.stopPropagation();togglePlay();">▶</button>
@@ -402,7 +505,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.45: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.46: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -540,7 +643,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.45: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.46: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -611,7 +714,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.45: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.46: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
