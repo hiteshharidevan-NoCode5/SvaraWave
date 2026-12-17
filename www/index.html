@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.42</title>
+<title>RADoi • v1.0.43</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -267,7 +267,7 @@ function renderPins() {
   document.getElementById("pinGrid").innerHTML = !slice.length ? `<div style="grid-column:1/-1;text-align:center;padding:24px;font-size:13px;">No pins in ${actCat} yet.</div>` : slice.map(e => {
     const nm = (e.name || "Station").replace(/</g, "&lt;");
     return !editMode ? `<div class="pin-tile" data-gidx="${e.idx}" onclick="if(!window.__justDragged)playPin(${e.idx})"><div class="pin-title">${nm}</div><div style="font-size:11px;opacity:0.75;">${e.type==="song"?"🎧 Song":"📡 Radio"} • ▶</div></div>`
-      : `<div class="pin-tile" data-gidx="${e.idx}"><div class="pin-title">${nm}</div><div style="display:flex;gap:4px;"><button style="min-height:36px;padding:4px 8px;" onclick="mvPin(${e.idx})">📁</button><button style="min-height:36px;padding:4px 8px;" onclick="delPin(${e.idx})">✕</button></div></div>`;
+      : `<div class="pin-tile" data-gidx="${e.idx}"><div class="pin-title">${nm}</div><div style="display:flex;gap:4px;"><button style="min-height:36px;padding:4px 6px;" onclick="shiftPinOrder(${e.idx},-1)">◀</button><button style="min-height:36px;padding:4px 6px;" onclick="shiftPinOrder(${e.idx},1)">▶</button><button style="min-height:36px;padding:4px 6px;" onclick="mvPin(${e.idx})">📁</button><button style="min-height:36px;padding:4px 6px;" onclick="delPin(${e.idx})">✕</button></div></div>`;
   }).join("");
 }
 function delPin(i) { const l = getPins(); l.splice(i, 1); savePins(l); renderPins(); }
@@ -362,7 +362,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.42: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.43: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -500,7 +500,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.42: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.43: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -570,6 +570,54 @@ bindSwipe("page-results", stepRes);
       window.__justDragged = false;
     }, { passive: true });
   })();
+
+  // --- v1.0.43: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  function shiftPinOrder(globalIdx, delta) {
+    const pins = getPins();
+    const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
+    const pos = catItems.findIndex(x => x.i === globalIdx);
+    if (pos === -1) return;
+    const targetPos = pos + delta;
+    if (targetPos < 0 || targetPos >= catItems.length) return;
+    const targetGlobalIdx = catItems[targetPos].i;
+    const moved = pins.splice(globalIdx, 1)[0];
+    pins.splice(targetGlobalIdx, 0, moved);
+    savePins(pins);
+    // Follow the moved tile if it crossed a 6-tile page boundary
+    pinPage = Math.floor(targetPos / 6);
+    renderPins();
+  }
+
+  // Edge-hold page flip while dragging a tile
+  (function enableCrossPageDragEdge() {
+    const grid = document.getElementById("pinGrid");
+    if (!grid) return;
+    let edgeTimer = null;
+    grid.addEventListener("touchmove", (e) => {
+      const dragging = grid.querySelector(".pin-tile.dragging");
+      if (!dragging) { if (edgeTimer) { clearTimeout(edgeTimer); edgeTimer = null; } return; }
+      const x = e.touches[0].clientX;
+      const w = window.innerWidth;
+      if (x < 42 && !edgeTimer) {
+        edgeTimer = setTimeout(() => { stepPin(-1); edgeTimer = null; toast("Moved to previous page"); }, 650);
+      } else if (x > w - 42 && !edgeTimer) {
+        edgeTimer = setTimeout(() => { stepPin(1); edgeTimer = null; toast("Moved to next page"); }, 650);
+      } else if (x >= 42 && x <= w - 42 && edgeTimer) {
+        clearTimeout(edgeTimer); edgeTimer = null;
+      }
+    }, { passive: true });
+    grid.addEventListener("touchend", () => { if (edgeTimer) { clearTimeout(edgeTimer); edgeTimer = null; } }, { passive: true });
+  })();
+
+  // AIR News 24/7 Live Stream Fallback
+  const _v43StartPlay = startPlay;
+  startPlay = function(name, url, isSong, artist) {
+    const isAirNews = !isSong && /air news|all india radio news/i.test(name || "");
+    if (isAirNews && (!url || url.includes("bitgravity") || url.endsWith(".m3u"))) {
+      url = "https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio002/hlspbaudio00264kbps.m3u8";
+    }
+    return _v43StartPlay(name, url, isSong, artist);
+  };
 </script>
 </body>
 </html>
