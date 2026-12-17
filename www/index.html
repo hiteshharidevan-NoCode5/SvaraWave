@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.43</title>
+<title>RADoi • v1.0.44</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -76,12 +76,41 @@
   .pin-tile.drag-over { outline: 2px dashed #2dd4bf; outline-offset: -2px; transform: scale(0.96); }
   body.theme-wireframe .pin-tile.drag-over { outline: 2px dashed #ffffff; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/hls.js@1">
+  // --- v1.0.44: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  let activeHls = null;
+  const _v44StopAll = stopAll;
+  stopAll = function() {
+    if (activeHls) { try { activeHls.destroy(); } catch (e) {} activeHls = null; }
+    _v44StopAll();
+  };
+  const _v44StartPlay = startPlay;
+  startPlay = function(name, url, isSong, artist) {
+    const isHls = typeof url === "string" && url.toLowerCase().includes(".m3u8");
+    if (isHls && window.Hls && Hls.isSupported() && !(window.RADoiNativeAudio && window.RADoiNativeAudio.play)) {
+      const g = ++genId;
+      stopAll();
+      cur = { name, url, artist: artist || "" };
+      mode = isSong ? "tracks" : "radio";
+      document.getElementById("npTag").textContent = "LIVE 24/7 FM";
+      document.getElementById("npTitle").textContent = name;
+      document.getElementById("npSub").textContent = artist || "All India Radio • Live";
+      setWave(true, "● Live HLS Signal • Tap for controls");
+      activeHls = new Hls();
+      activeHls.loadSource(url);
+      activeHls.attachMedia(audio);
+      activeHls.on(Hls.Events.MANIFEST_PARSED, () => { audio.play().catch(() => {}); });
+      return g;
+    }
+    return _v44StartPlay(name, url, isSong, artist);
+  };
+</script>
 </head>
 <body class="theme-wireframe">
 <header>
   <div>
-    <div class="silver-headline">R. oi</div>
-    <div style="font-size:11px;opacity:0.78;margin-top:2px;">Radio Over Internet</div>
+    <div class="silver-headline">📻oi</div>
+    <div class="silver-headline" style="font-size:11px;font-weight:600;letter-spacing:0.4px;margin-top:2px;">Radio Over Internet</div>
   </div>
 </header>
 <div class="wrap">
@@ -227,16 +256,21 @@ function goPage(k) {
 
 // Recover saved pins from ANY previous localStorage key automatically
 function getPins() {
+  const saved = localStorage.getItem("radoi_pinned_stations");
+  if (saved !== null) {
+    try { const arr = JSON.parse(saved); if (Array.isArray(arr)) return arr; } catch (e) {}
+  }
   const merged = [], seen = new Set();
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (/pin|station|favor/i.test(k)) {
+    if (/pin|station|favor/i.test(k) && k !== "radoi_pin_categories") {
       try {
         const arr = JSON.parse(localStorage.getItem(k) || "null");
         if (Array.isArray(arr)) arr.forEach(x => { if (x && x.url && !seen.has(x.url)) { seen.add(x.url); merged.push(x); } });
       } catch (e) {}
     }
   }
+  localStorage.setItem("radoi_pinned_stations", JSON.stringify(merged));
   return merged;
 }
 function savePins(l) { localStorage.setItem("radoi_pinned_stations", JSON.stringify(l)); }
@@ -362,7 +396,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.43: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.44: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -500,7 +534,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.43: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.44: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -571,7 +605,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.43: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.44: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
