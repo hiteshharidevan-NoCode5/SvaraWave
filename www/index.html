@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.54</title>
+<title>RADoi • v1.0.55</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -126,7 +126,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.54: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.55: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -160,7 +160,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.54: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.55: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -218,7 +218,7 @@
     return res;
   };
 
-  // --- v1.0.54: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.55: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -243,7 +243,7 @@
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
 
-  // --- v1.0.54: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  // --- v1.0.55: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
   function fmtSec53(s) {
     if (!isFinite(s) || s < 0) return "--:--";
     return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
@@ -342,7 +342,7 @@
     }
   };
 
-  // --- v1.0.54: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
+  // --- v1.0.55: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
   (function initGraphicalEqualiser() {
     const canvas = document.getElementById("eqCanvas");
     if (!canvas) return;
@@ -719,7 +719,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.54: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.55: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -857,7 +857,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.54: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.55: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -928,7 +928,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.54: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.55: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
