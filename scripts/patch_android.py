@@ -66,6 +66,20 @@ if "STREAM_MUSIC" not in txt:
     public void onResume() {
         super.onResume();
         setVolumeControlStream(android.media.AudioManager.STREAM_MUSIC);
+        try {
+            android.os.PowerManager pm = (android.os.PowerManager) getSystemService(android.content.Context.POWER_SERVICE);
+            if (pm != null && radoiWakeLock == null) {
+                radoiWakeLock = pm.newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "RADoi::AudioWakeLock");
+                radoiWakeLock.setReferenceCounted(false);
+            }
+            if (radoiWakeLock != null && !radoiWakeLock.isHeld()) radoiWakeLock.acquire();
+            android.net.wifi.WifiManager wm = (android.net.wifi.WifiManager) getApplicationContext().getSystemService(android.content.Context.WIFI_SERVICE);
+            if (wm != null && radoiWifiLock == null) {
+                radoiWifiLock = wm.createWifiLock(android.net.wifi.WifiManager.WIFI_MODE_FULL_HIGH_PERF, "RADoi::AudioWifiLock");
+                radoiWifiLock.setReferenceCounted(false);
+            }
+            if (radoiWifiLock != null && !radoiWifiLock.isHeld()) radoiWifiLock.acquire();
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -94,6 +108,9 @@ if "STREAM_MUSIC" not in txt:
 if "MediaSession" not in txt:
     native_ms = '''
     private android.media.session.MediaSession radoiMediaSession;
+    private android.os.PowerManager.WakeLock radoiWakeLock;
+    private android.net.wifi.WifiManager.WifiLock radoiWifiLock;
+
 
     @Override
     public void onStart() {

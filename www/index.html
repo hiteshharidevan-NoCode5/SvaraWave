@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.48</title>
+<title>RADoi • v1.0.49</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -118,7 +118,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.48: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.49: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -152,7 +152,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.48: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.49: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -210,7 +210,7 @@
     return res;
   };
 
-  // --- v1.0.48: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.49: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) {
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -230,7 +230,7 @@
     if (!document.hidden) setTimeout(() => tryInstantRadioReconnect("wake"), 300);
   });
   window.addEventListener("online", () => setTimeout(() => tryInstantRadioReconnect("network"), 500));
-  audio.addEventListener("stalled", () => setTimeout(() => tryInstantRadioReconnect("stalled"), 1800));
+  audio.addEventListener("stalled", () => setTimeout(() => tryInstantRadioReconnect("stalled"), 4500));
   audio.addEventListener("ended", () => {
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
@@ -530,7 +530,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.48: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.49: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -659,7 +659,7 @@ bindSwipe("page-results", stepRes);
       stallCount = 0;
     } else {
       stallCount++;
-      if (stallCount >= 2) {
+      if (stallCount >= 4) {
         stallCount = 0;
         const sep = cur.url.includes("?") ? "&" : "?";
         setWave(true, "↻ Reconnecting live stream...");
@@ -668,7 +668,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.48: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.49: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -739,7 +739,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.48: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.49: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
