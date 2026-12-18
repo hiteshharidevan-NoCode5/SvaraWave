@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.53</title>
+<title>RADoi • v1.0.54</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -116,9 +116,17 @@
     display: none;
     font-variant-numeric: tabular-nums;
   }
+
+  .eq-canvas {
+    width: 100%;
+    height: 44px;
+    display: block;
+    margin-top: 2px;
+    opacity: 0.92;
+  }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.53: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.54: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -152,7 +160,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.53: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.54: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -210,7 +218,7 @@
     return res;
   };
 
-  // --- v1.0.53: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.54: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -235,7 +243,7 @@
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
 
-  // --- v1.0.53: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  // --- v1.0.54: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
   function fmtSec53(s) {
     if (!isFinite(s) || s < 0) return "--:--";
     return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
@@ -333,6 +341,87 @@
       try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(1); } catch (e) {}
     }
   };
+
+  // --- v1.0.54: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
+  (function initGraphicalEqualiser() {
+    const canvas = document.getElementById("eqCanvas");
+    if (!canvas) return;
+    const ctx2d = canvas.getContext("2d");
+    const BARS = 24;
+    const peaks = new Float32Array(BARS);
+
+    let actx = null, analyser = null, srcNode = null, dataArr = null, audioBound = false;
+
+    function tryBindAudioAnalyser() {
+      if (audioBound) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        actx = new Ctx();
+        analyser = actx.createAnalyser();
+        analyser.fftSize = 64;
+        analyser.smoothingTimeConstant = 0.78;
+        srcNode = actx.createMediaElementSource(audio);
+        srcNode.connect(analyser);
+        analyser.connect(actx.destination);
+        dataArr = new Uint8Array(analyser.frequencyBinCount);
+        audioBound = true;
+      } catch (e) {
+        // Native bridge or CORS stream — fallback animation handles visuals smoothly
+      }
+    }
+
+    audio.addEventListener("play", () => {
+      tryBindAudioAnalyser();
+      if (actx && actx.state === "suspended") actx.resume().catch(() => {});
+    });
+
+    function draw() {
+      requestAnimationFrame(draw);
+      const w = canvas.width, h = canvas.height;
+      ctx2d.clearRect(0, 0, w, h);
+
+      const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
+      const isWire = document.body.classList.contains("theme-wireframe");
+      const isLight = document.body.classList.contains("theme-light");
+      const barColor = isWire ? "rgba(255,255,255,0.88)" : (isLight ? "rgba(13,148,136,0.85)" : "rgba(45,212,191,0.88)");
+      const gap = 3;
+      const barW = Math.max(2, (w - gap * (BARS - 1)) / BARS);
+
+      let hasLiveSignal = false;
+      if (isPlayingUi && analyser && dataArr && mode === "tracks") {
+        analyser.getByteFrequencyData(dataArr);
+        for (let i = 0; i < dataArr.length; i++) {
+          if (dataArr[i] > 2) { hasLiveSignal = true; break; }
+        }
+      }
+
+      const now = performance.now() * 0.004;
+      for (let i = 0; i < BARS; i++) {
+        let target = 0.08;
+        if (isPlayingUi) {
+          if (hasLiveSignal) {
+            const bin = Math.floor((i / BARS) * Math.min(28, dataArr.length));
+            target = Math.max(0.08, dataArr[bin] / 255);
+          } else {
+            // Smooth voice/music-like reactive fallback when stream uses native bridge or blocks CORS
+            const wave1 = Math.abs(Math.sin(now * 1.4 + i * 0.45));
+            const wave2 = Math.abs(Math.sin(now * 2.3 + i * 0.22));
+            const centerBoost = 1 - Math.abs(i - BARS / 2) / (BARS / 1.6);
+            target = 0.14 + (wave1 * 0.55 + wave2 * 0.31) * (0.45 + 0.55 * Math.max(0, centerBoost));
+          }
+        }
+        // Smooth rise and fall
+        peaks[i] = peaks[i] + (target - peaks[i]) * (target > peaks[i] ? 0.38 : 0.14);
+        const bh = Math.max(3, peaks[i] * (h - 4));
+        const x = i * (barW + gap);
+        const y = h - bh;
+        ctx2d.fillStyle = barColor;
+        ctx2d.fillRect(x, y, barW, bh);
+      }
+    }
+    draw();
+  })();
 </script>
 </head>
 <body class="theme-wireframe">
@@ -421,6 +510,7 @@
         <svg class="wave-svg" viewBox="0 0 480 74" preserveAspectRatio="none">
           <path class="wave-path" d="M0,37 Q30,5 60,37 T120,37 T180,37 T240,37 T300,37 T360,37 T420,37 T480,37 T540,37 T600,37" />
         </svg>
+        <canvas id="eqCanvas" class="eq-canvas" width="320" height="44"></canvas>
         <span id="waveTxt" style="font-size:11px;opacity:0.75;">Tap for controls • Double-tap ⇄</span>
         <span id="songTimerLabel" class="song-timer-label">00:00 / --:--</span>
         <div id="songProgressWrap" class="song-progress-wrap" onclick="event.stopPropagation(); seekFromProgressBar(event);">
@@ -629,7 +719,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.53: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.54: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -767,7 +857,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.53: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.54: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -838,7 +928,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.53: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.54: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
