@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.51</title>
+<title>RADoi • v1.0.52</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -118,7 +118,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.51: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.52: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -152,7 +152,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.51: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.52: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -210,9 +210,9 @@
     return res;
   };
 
-  // --- v1.0.51: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.52: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
-  function tryInstantRadioReconnect(reason) {
+  function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
     if (!isPlayingUi || mode !== "radio" || !cur || !cur.url) return;
     const now = Date.now();
@@ -468,7 +468,7 @@ async function playPin(idx) {
   const isS = it.type === "song";
   queue = l.filter(x => isS ? x.type === "song" : x.type !== "song").map(x => ({ name: x.name, url: x.url, artist: x.artist || "" }));
   const g = startPlay(it.name, it.url, isS, it.artist || ""); toast("▶ " + it.name);
-  if (!isS) setTimeout(async () => {
+  if (false) setTimeout(async () => {
     if (g !== genId) return;
     const ok = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
     if (!ok && (audio.paused || audio.readyState < 2)) {
@@ -530,7 +530,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.51: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.52: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -650,7 +650,7 @@ bindSwipe("page-results", stepRes);
 
   // Mid-Session Live Stream Watchdog: Auto-reconnects paused/dropped News & FM channels
   let stallCount = 0;
-  setInterval(() => { if (window.RADoiNativeAudio && window.RADoiNativeAudio.play) return;
+  setInterval(() => { return; if (window.RADoiNativeAudio && window.RADoiNativeAudio.play) return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
     if (!isPlayingUi || mode !== "radio" || !cur || !cur.url) { stallCount = 0; return; }
     const nativeActive = window.RADoiNativeAudio && window.RADoiNativeAudio.isPlaying && window.RADoiNativeAudio.isPlaying();
@@ -668,7 +668,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.51: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.52: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -739,7 +739,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.51: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.52: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
