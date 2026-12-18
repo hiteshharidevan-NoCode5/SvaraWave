@@ -19,6 +19,24 @@ with open(p, "r", encoding="utf-8") as f:
 
 if "RADoiVoiceSearch" not in txt:
     bridge_code = '''this.bridge.getWebView().addJavascriptInterface(new NativeAudioBridge(), "RADoiNativeAudio");
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(android.content.Context.AUDIO_SERVICE);
+            if (am != null) {
+                android.media.AudioManager.OnAudioFocusChangeListener afListener = focusChange -> {
+                    runOnUiThread(() -> {
+                        if (this.bridge == null || this.bridge.getWebView() == null) return;
+                        if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT || focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS) {
+                            this.bridge.getWebView().evaluateJavascript("window.onNativeAudioFocus && window.onNativeAudioFocus('mute')", null);
+                        } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK) {
+                            this.bridge.getWebView().evaluateJavascript("window.onNativeAudioFocus && window.onNativeAudioFocus('duck')", null);
+                        } else if (focusChange == android.media.AudioManager.AUDIOFOCUS_GAIN) {
+                            this.bridge.getWebView().evaluateJavascript("window.onNativeAudioFocus && window.onNativeAudioFocus('gain')", null);
+                        }
+                    });
+                };
+                am.requestAudioFocus(afListener, android.media.AudioManager.STREAM_MUSIC, android.media.AudioManager.AUDIOFOCUS_GAIN);
+            }
+        } catch (Exception ignored) {}
                   this.bridge.getWebView().addJavascriptInterface(new Object() {
                       @android.webkit.JavascriptInterface
                       public void startVoice(final String targetId) {

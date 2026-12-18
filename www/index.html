@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.52</title>
+<title>RADoi • v1.0.53</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -118,7 +118,7 @@
   }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.52: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.53: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -152,7 +152,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.52: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.53: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -210,7 +210,7 @@
     return res;
   };
 
-  // --- v1.0.52: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.53: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -234,6 +234,105 @@
   audio.addEventListener("ended", () => {
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
+
+  // --- v1.0.53: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  function fmtSec53(s) {
+    if (!isFinite(s) || s < 0) return "--:--";
+    return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
+  }
+  function updateSongProgressUI() {
+    const w = document.getElementById("songProgressWrap");
+    const f = document.getElementById("songProgressFill");
+    const l = document.getElementById("songTimerLabel");
+    if (!w || !f || !l) return;
+    const isSong = (mode === "tracks");
+    w.style.display = isSong ? "flex" : "none";
+    l.style.display = isSong ? "inline-block" : "none";
+    if (!isSong) { f.style.width = "0%"; return; }
+    const c = audio.currentTime || 0;
+    const d = isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 0;
+    f.style.width = (d ? Math.min(100, (c / d) * 100) : 0).toFixed(2) + "%";
+    let q = "";
+    if (Array.isArray(queue) && queue.length > 1) {
+      const i = queue.findIndex(x => cur && x.url === cur.url);
+      if (i >= 0) q = " • " + (i + 1) + "/" + queue.length;
+    }
+    l.textContent = fmtSec53(c) + " / " + (d ? fmtSec53(d) : "--:--") + q;
+  }
+  function seekFromProgressBar(e) {
+    if (mode !== "tracks" || !isFinite(audio.duration) || audio.duration <= 0) return;
+    const r = document.getElementById("songProgressWrap").getBoundingClientRect();
+    audio.currentTime = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * audio.duration;
+    updateSongProgressUI();
+  }
+  audio.addEventListener("timeupdate", updateSongProgressUI);
+  audio.addEventListener("loadedmetadata", updateSongProgressUI);
+
+  // Swipe left/right on #waveStage to switch radio channels or songs
+  (function bindWaveSwipe() {
+    const ws = document.getElementById("waveStage");
+    if (!ws) return;
+    let sx = 0, sy = 0;
+    ws.addEventListener("touchstart", e => { sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, { passive: true });
+    ws.addEventListener("touchend", e => {
+      const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy;
+      if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+        stepQ(dx < 0 ? 1 : -1);
+      }
+    }, { passive: true });
+  })();
+
+  // Soft bell chime when switching between Wi-Fi and Mobile Data
+  let lastNetType = (navigator.connection && navigator.connection.type) ? navigator.connection.type : "";
+  function playSoftBellChime() {
+    try {
+      const prevVol = audio.volume;
+      audio.volume = Math.max(0.15, prevVol * 0.25);
+      const Ctx = window.AudioContext || window.webkitAudioContext;
+      if (!Ctx) return;
+      const ctx = new Ctx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(660, ctx.currentTime + 0.55);
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.04);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.9);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.95);
+      setTimeout(() => { audio.volume = prevVol; try { ctx.close(); } catch (e) {} }, 1150);
+    } catch (e) {}
+  }
+  if (navigator.connection && navigator.connection.addEventListener) {
+    navigator.connection.addEventListener("change", () => {
+      const nextType = navigator.connection.type || "";
+      if (lastNetType && nextType && nextType !== lastNetType && (nextType === "wifi" || nextType === "cellular")) {
+        playSoftBellChime();
+        toast(nextType === "wifi" ? "Switched to Wi-Fi" : "Switched to Mobile Data");
+      }
+      lastNetType = nextType;
+    });
+  }
+
+  // AudioFocus mute/duck handler for calls, messages, and alarms
+  let focusPrevVol = 1.0, focusDuckTimer = null;
+  window.onNativeAudioFocus = function(state) {
+    if (state === "mute") {
+      focusPrevVol = audio.volume > 0 ? audio.volume : 1.0;
+      audio.volume = 0;
+      try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(0); } catch (e) {}
+    } else if (state === "duck") {
+      focusPrevVol = audio.volume > 0 ? audio.volume : 1.0;
+      audio.volume = 0;
+      clearTimeout(focusDuckTimer);
+      focusDuckTimer = setTimeout(() => { audio.volume = focusPrevVol; }, 1600);
+    } else if (state === "gain") {
+      clearTimeout(focusDuckTimer);
+      audio.volume = focusPrevVol;
+      try { if (window.RADoiNativeAudio && window.RADoiNativeAudio.setVolume) window.RADoiNativeAudio.setVolume(1); } catch (e) {}
+    }
+  };
 </script>
 </head>
 <body class="theme-wireframe">
@@ -530,7 +629,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.52: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.53: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -668,7 +767,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.52: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.53: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -739,7 +838,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.52: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.53: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
