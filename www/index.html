@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.60</title>
+<title>RADoi • v1.0.61</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -129,7 +129,7 @@
 .eq-canvas { height: 64px !important; margin: 12px auto 8px auto !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.60: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.61: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -171,7 +171,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.60: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.61: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -229,7 +229,7 @@
     return res;
   };
 
-  // --- v1.0.60: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.61: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -254,7 +254,7 @@
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
 
-  // --- v1.0.60: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  // --- v1.0.61: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
   function fmtSec53(s) {
     if (!isFinite(s) || s < 0) return "--:--";
     return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
@@ -649,7 +649,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.60: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.61: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -787,7 +787,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.60: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.61: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -858,7 +858,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.60: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.61: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
@@ -908,7 +908,7 @@ bindSwipe("page-results", stepRes);
 
 
 
-  // --- v1.0.60: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
+  // --- v1.0.61: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
   (function initGraphicalEqualiser() {
     const canvas = document.getElementById("eqCanvas");
     if (!canvas) return;
@@ -989,6 +989,69 @@ bindSwipe("page-results", stepRes);
     }
     draw();
   })();
+
+
+  // --- v1.0.61: Permanent Self-Healing Failover for Broken Radio Streams ---
+  const RADoiBackups = [
+    { match: /air\s*news|all\s*india\s*radio\s*news|akashvani\s*news/i, urls: [
+      "https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio002/hlspbaudio00264kbps.m3u8",
+      "https://air.pc.cdn.bitgravity.com/air/live/pbaudio001/playlist.m3u8",
+      "https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio001/hlspbaudio00164kbps.m3u8"
+    ]},
+    { match: /mirchi/i, urls: [
+      "https://eu8.fastcast4u.com/proxy/clyedupq?mp=/1",
+      "https://drive.uber.radio/uber/bollywoodnow/icecast.audio"
+    ]}
+  ];
+
+  let healBusy = false;
+  async function autoHealStation(name, failedUrl) {
+    if (healBusy || mode !== "radio" || !name) return;
+    healBusy = true;
+    setWave(true, "↻ Finding live mirror for " + name + "...");
+    try {
+      // 1. Try querying RadioBrowser for a fresher working URL
+      const q = encodeURIComponent(name.replace(/\(.*?\)/g, "").trim());
+      const res = await fetch("https://de1.api.radio-browser.info/json/stations/search?name=" + q + "&hidebroken=true&order=votes&reverse=true&limit=6");
+      const list = await res.json();
+      const alt = Array.isArray(list) ? list.find(s => s && s.url_resolved && s.url_resolved !== failedUrl) : null;
+      if (alt && alt.url_resolved) {
+        updatePinnedUrl(failedUrl, alt.url_resolved);
+        startPlay(name, alt.url_resolved, false, cur ? cur.artist : "");
+        healBusy = false;
+        return;
+      }
+      // 2. Fallback to curated backup mirrors for AIR News / Mirchi
+      for (const b of RADoiBackups) {
+        if (b.match.test(name)) {
+          const bUrl = b.urls.find(u => u !== failedUrl);
+          if (bUrl) {
+            updatePinnedUrl(failedUrl, bUrl);
+            startPlay(name, bUrl, false, cur ? cur.artist : "");
+            healBusy = false;
+            return;
+          }
+        }
+      }
+    } catch (e) {}
+    healBusy = false;
+  }
+
+  function updatePinnedUrl(oldUrl, newUrl) {
+    try {
+      const pins = JSON.parse(localStorage.getItem("radoi_pinned_stations") || "[]");
+      let changed = false;
+      pins.forEach(p => { if (p && p.url === oldUrl) { p.url = newUrl; changed = true; } });
+      if (changed) localStorage.setItem("radoi_pinned_stations", JSON.stringify(pins));
+    } catch (e) {}
+  }
+
+  audio.addEventListener("error", () => {
+    if (mode === "radio" && cur && cur.name && cur.url) {
+      autoHealStation(cur.name, cur.url);
+    }
+  });
 </script>
+
 </body>
 </html>
