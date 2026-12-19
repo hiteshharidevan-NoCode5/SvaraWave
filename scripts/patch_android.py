@@ -164,13 +164,3 @@ if "MediaSession" not in txt:
     }
 }
 '''
-    idx = txt.rfind("
-    @Override
-    public void onPause() {
-        super.onPause();
-        if (this.bridge != null && this.bridge.getWebView() != null) {
-            this.bridge.getWebView().onResume();
-            this.bridge.getWebView().resumeTimers();
-        }
-    }
-}
