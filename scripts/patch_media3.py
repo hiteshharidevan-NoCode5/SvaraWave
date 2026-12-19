@@ -1,4 +1,4 @@
-import os
+import os, glob
 
 # 1. Add AndroidX Media3 dependencies to android/app/build.gradle
 gradle_path = "android/app/build.gradle"
@@ -93,3 +93,82 @@ public class RADoiMediaService extends MediaSessionService {
 with open(svc_path, "w", encoding="utf-8") as f:
     f.write(svc_code)
 print("Created RADoiMediaService.java")
+
+# 4. Rewire MainActivity.java so NativeAudioBridge sends streams to RADoiMediaService
+main_files = glob.glob("android/app/src/main/java/**/MainActivity.java", recursive=True)
+if main_files:
+    mp = main_files[0]
+    with open(mp, "r", encoding="utf-8") as f:
+        main_txt = f.read()
+
+    if "MediaController" not in main_txt:
+        # Add Media3 imports
+        imports = """import android.content.ComponentName;
+import androidx.core.content.ContextCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.session.MediaController;
+import androidx.media3.session.SessionToken;
+import com.google.common.util.concurrent.ListenableFuture;
+"""
+        main_txt = main_txt.replace("import com.getcapacitor.BridgeActivity;", imports + "import com.getcapacitor.BridgeActivity;", 1)
+
+        # Add MediaController helper fields & methods
+        helper = """
+    private MediaController radoiController;
+    private String pendingStreamUrl = null;
+
+    private void ensureMediaController() {
+        if (radoiController != null) return;
+        SessionToken token = new SessionToken(this, new ComponentName(this, RADoiMediaService.class));
+        ListenableFuture<MediaController> future = new MediaController.Builder(this, token).buildAsync();
+        future.addListener(() -> {
+            try {
+                radoiController = future.get();
+                if (pendingStreamUrl != null) {
+                    String u = pendingStreamUrl;
+                    pendingStreamUrl = null;
+                    playViaMedia3(u);
+                }
+            } catch (Exception ignored) {}
+        }, ContextCompat.getMainExecutor(this));
+    }
+
+    private void playViaMedia3(String url) {
+        if (radoiController == null) {
+            pendingStreamUrl = url;
+            ensureMediaController();
+            return;
+        }
+        MediaItem item = MediaItem.fromUri(url);
+        radoiController.setMediaItem(item);
+        radoiController.prepare();
+        radoiController.play();
+    }
+
+    private void stopViaMedia3() {
+        pendingStreamUrl = null;
+        if (radoiController != null) {
+            radoiController.stop();
+            radoiController.clearMediaItems();
+        }
+    }
+"""
+        main_txt = main_txt.replace("public class MainActivity extends BridgeActivity {", "public class MainActivity extends BridgeActivity {" + helper, 1)
+
+        # Route playUrl() and stopNative() to Media3 instead of MediaPlayer
+        if "public void playUrl(String url)" in main_txt:
+            main_txt = main_txt.replace(
+                "public void playUrl(String url) {",
+                "public void playUrl(String url) {\n            runOnUiThread(() -> playViaMedia3(url));\n            if (true) return;\n            // legacy:",
+                1
+            )
+        if "private void stopNative()" in main_txt:
+            main_txt = main_txt.replace(
+                "private void stopNative() {",
+                "private void stopNative() {\n        runOnUiThread(this::stopViaMedia3);\n        if (true) return;\n        // legacy:",
+                1
+            )
+
+        with open(mp, "w", encoding="utf-8") as f:
+            f.write(main_txt)
+        print("Rewired MainActivity.java to RADoiMediaService via MediaController")
