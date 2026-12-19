@@ -237,6 +237,7 @@ jobs:
 
       - name: Patch Android Voice Search
         run: python3 scripts/patch_android.py
+          python3 scripts/patch_media3.py
 
       - name: Build Signed Release APK
         run: |
