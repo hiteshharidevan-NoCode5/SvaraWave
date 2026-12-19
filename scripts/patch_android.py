@@ -164,9 +164,13 @@ if "MediaSession" not in txt:
     }
 }
 '''
-    idx = txt.rfind("}")
-    txt = txt[:idx] + native_ms
-
-with open(p, "w", encoding="utf-8") as f:
-    f.write(txt)
-print("scripts/patch_android.py verified!")
+    idx = txt.rfind("
+    @Override
+    public void onPause() {
+        super.onPause();
+        if (this.bridge != null && this.bridge.getWebView() != null) {
+            this.bridge.getWebView().onResume();
+            this.bridge.getWebView().resumeTimers();
+        }
+    }
+}
