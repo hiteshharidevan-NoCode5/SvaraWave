@@ -49,11 +49,23 @@ import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
 import androidx.media3.session.MediaSession;
+import android.media.audiofx.LoudnessEnhancer;
 import androidx.media3.session.MediaSessionService;
 
 public class RADoiMediaService extends MediaSessionService {
     private MediaSession mediaSession;
     private ExoPlayer player;
+    private static LoudnessEnhancer loudnessEnhancer;
+    private static boolean stableVolEnabled = true;
+    public static void applyStableVolume(boolean enabled) {
+        stableVolEnabled = enabled;
+        try {
+            if (loudnessEnhancer != null) {
+                loudnessEnhancer.setTargetGain(enabled ? 600 : 0);
+                loudnessEnhancer.setEnabled(enabled);
+            }
+        } catch (Exception ignored) {}
+    }
 
     @OptIn(markerClass = UnstableApi.class)
     @Override
@@ -69,6 +81,10 @@ public class RADoiMediaService extends MediaSessionService {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build();
         mediaSession = new MediaSession.Builder(this, player).build();
+        try {
+            loudnessEnhancer = new LoudnessEnhancer(player.getAudioSessionId());
+            applyStableVolume(stableVolEnabled);
+        } catch (Exception ignored) {}
     }
 
     @Override
@@ -78,6 +94,7 @@ public class RADoiMediaService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        if (loudnessEnhancer != null) { try { loudnessEnhancer.release(); } catch (Exception ignored) {} loudnessEnhancer = null; }
         if (mediaSession != null) {
             mediaSession.release();
             mediaSession = null;
@@ -163,7 +180,12 @@ import com.google.common.util.concurrent.ListenableFuture;
 
         if "public void playUrl(String url)" in main_txt:
             main_txt = main_txt.replace(
-                "public void playUrl(String url) {",
+                "@JavascriptInterface
+        public void setStableVolume(boolean enabled) {
+            runOnUiThread(() -> RADoiMediaService.applyStableVolume(enabled));
+        }
+        @JavascriptInterface
+        public void playUrl(String url) {",
                 "public void playUrl(String url) {\n            runOnUiThread(() -> playViaMedia3(url));\n            if (true) return;\n            // legacy:",
                 1
             )
