@@ -3,25 +3,25 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.72</title>
+<title>RADoi • v1.0.73</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
   body.theme-light { background: #f4f7f8; color: #0f172a; }
-  body.theme-wireframe { background: #0a0c0e; color: #ffffff; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+  body.theme-wireframe { background: #0a0c0e; color: #ffffff; }
   header { padding: 10px 14px; margin: 8px 10px 4px 10px; border-radius: 14px; border: 1px solid rgba(45,212,191,0.35); background: rgba(18,36,41,0.85); display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
-  body.theme-wireframe header { border: 1.5px dashed #ffffff; background: #111317; border-radius: 10px; }
+  body.theme-wireframe header { border: 1px solid rgba(255,255,255,0.45); background: #111317; border-radius: 14px; }
   body.theme-light header { background: #ffffff; border-color: #cbd5e1; }
   .wrap { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 6px 10px 74px 10px; overflow: hidden; }
   .app-page { display: none; flex: 1; min-height: 0; overflow: hidden; }
   .app-page.active { display: flex; flex-direction: column; }
   .glass { border-radius: 16px; border: 1px solid rgba(45,212,191,0.35); background: rgba(18,36,41,0.78); padding: 12px; margin-bottom: 10px; }
-  body.theme-wireframe .glass { border: 1.5px dashed #ffffff; background: #111317; border-radius: 10px; }
+  body.theme-wireframe .glass { border: 1px solid rgba(255,255,255,0.45); background: #111317; border-radius: 16px; }
   body.theme-light .glass { background: #ffffff; border-color: #cbd5e1; }
   button, select, input { font-family: inherit; color: inherit; }
   button { min-height: 48px; padding: 10px 14px; border-radius: 12px; border: 1px solid rgba(45,212,191,0.45); background: rgba(13,148,136,0.18); font-weight: 700; font-size: 13px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
   .primary-btn { background: #0d9488; color: #ffffff; border-color: #0d9488; }
-  body.theme-wireframe button { border: 1.5px dashed #ffffff; background: transparent; border-radius: 8px; }
+  body.theme-wireframe button { border: 1px solid rgba(255,255,255,0.45); background: transparent; border-radius: 12px; }
   body.theme-wireframe .primary-btn { background: #ffffff; color: #0a0c0e; border-style: solid; }
   .capsule-landing { flex: 1; display: flex; align-items: center; justify-content: center; }
   .search-capsule { width: 100%; max-width: 440px; border-radius: 30px; padding: 10px; display: flex; gap: 6px; align-items: center; }
@@ -34,7 +34,7 @@
   body.theme-wireframe .cat-pill.active { background: #fff; color: #000; border-style: solid; }
   .grid-6 { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: repeat(3, 1fr); gap: 8px; flex: 1; min-height: 0; }
   .pin-tile { border-radius: 12px; border: 1px solid rgba(45,212,191,0.35); padding: 10px; display: flex; flex-direction: column; justify-content: space-between; cursor: pointer; overflow: hidden; }
-  body.theme-wireframe .pin-tile { border: 1.5px dashed #fff; }
+  body.theme-wireframe .pin-tile { border: 1px solid rgba(255,255,255,0.45); }
   .pin-title { font-weight: 700; font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
   .pager-row { display: flex; align-items: center; justify-content: center; gap: 10px; padding-top: 8px; flex-shrink: 0; }
   .wave-stage { position: relative; flex: 1; min-height: 110px; display: flex; flex-direction: column; align-items: center; justify-content: center; border-radius: 14px; margin: 8px 0; overflow: hidden; cursor: pointer; }
@@ -129,7 +129,7 @@
 .eq-canvas { height: 64px !important; margin: 12px auto 8px auto !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.72: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.73: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -171,7 +171,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.72: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.73: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -229,7 +229,7 @@
     return res;
   };
 
-  // --- v1.0.72: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.73: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -254,7 +254,7 @@
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
 
-  // --- v1.0.72: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  // --- v1.0.73: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
   function fmtSec53(s) {
     if (!isFinite(s) || s < 0) return "--:--";
     return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
@@ -474,7 +474,7 @@
 
         <div style="margin:12px 0;padding:12px;border:1px solid rgba(45,212,191,0.35);border-radius:12px;text-align:center;">
           <button id="otaBtn" onclick="checkRADoiUpdate()" style="padding:10px 18px;border-radius:10px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#fff;font-weight:600;width:100%;">↻ Check for App Update</button>
-          <div id="otaStatus" style="margin-top:6px;font-size:12px;opacity:0.85;">Current: v1.0.72</div>
+          <div id="otaStatus" style="margin-top:6px;font-size:12px;opacity:0.85;">Current: v1.0.73</div>
         </div>
 
     <div class="glass">
@@ -710,7 +710,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.72: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.73: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -848,7 +848,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.72: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.73: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -919,7 +919,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.72: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.73: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
@@ -969,7 +969,7 @@ bindSwipe("page-results", stepRes);
 
 
 
-  // --- v1.0.72: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
+  // --- v1.0.73: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
   (function initGraphicalEqualiser() {
     const canvas = document.getElementById("eqCanvas");
     if (!canvas) return;
@@ -1052,7 +1052,7 @@ bindSwipe("page-results", stepRes);
   })();
 
 
-  // --- v1.0.72: Permanent Self-Healing Failover for Broken Radio Streams ---
+  // --- v1.0.73: Permanent Self-Healing Failover for Broken Radio Streams ---
   const RADoiBackups = [
     { match: /air\s*news|all\s*india\s*radio\s*news|akashvani\s*news/i, urls: [
       "https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio002/hlspbaudio00264kbps.m3u8",
@@ -1113,7 +1113,7 @@ bindSwipe("page-results", stepRes);
   });
 
 
-  // --- v1.0.72: In-App GitHub OTA Update Checker ---
+  // --- v1.0.73: In-App GitHub OTA Update Checker ---
   async function checkRADoiUpdate() {
     const statusEl = document.getElementById("otaStatus");
     if (statusEl) statusEl.textContent = "Checking GitHub for updates...";
@@ -1122,7 +1122,7 @@ bindSwipe("page-results", stepRes);
       const data = await res.json();
       const latestTag = data.tag_name || "";
       const apk = (data.assets || []).find(a => a.name && a.name.endsWith(".apk"));
-      const curVer = "v1.0.72";
+      const curVer = "v1.0.73";
       if (latestTag && latestTag !== curVer && apk && apk.browser_download_url) {
         if (statusEl) statusEl.textContent = "New version " + latestTag + " found! Opening download...";
         window.open(apk.browser_download_url, "_system");
@@ -1134,7 +1134,7 @@ bindSwipe("page-results", stepRes);
     }
   }
 
-  // --- v1.0.72: Recent History Page + Swipe from Player + Extra Free Music Source ---
+  // --- v1.0.73: Recent History Page + Swipe from Player + Extra Free Music Source ---
   const RADoiHistKey = "radoi_history_v1";
 
   function getRadoiHistory() {
