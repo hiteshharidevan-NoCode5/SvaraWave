@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no" />
-<title>RADoi • v1.0.73</title>
+<title>RADoi • v1.0.75</title>
 <style>
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
   html, body { height: 100dvh; max-height: 100dvh; overflow: hidden; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; display: flex; flex-direction: column; background: #0b1a1e; color: #f1f5f9; }
@@ -129,7 +129,7 @@
 .eq-canvas { height: 64px !important; margin: 12px auto 8px auto !important; }
 </style>
 <script src="https://cdn.jsdelivr.net/npm/hls.js@1">
-  // --- v1.0.73: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
+  // --- v1.0.75: HLS.js Support for AIR News 24/7 & .m3u8 Streams ---
   let activeHls = null;
   const _v44StopAll = stopAll;
   stopAll = function() {
@@ -171,7 +171,7 @@
     return _v44StartPlay(name, url, isSong, artist);
   };
 
-  // --- v1.0.73: On-Demand Song Timer, Track Count & Translucent Progress Line ---
+  // --- v1.0.75: On-Demand Song Timer, Track Count & Translucent Progress Line ---
   function fmtSec(sec) {
     if (!isFinite(sec) || sec < 0) return "--:--";
     const m = Math.floor(sec / 60);
@@ -229,7 +229,7 @@
     return res;
   };
 
-  // --- v1.0.73: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
+  // --- v1.0.75: Screen-Wake, Network-Restore & Live Error Auto-Reconnect ---
   let lastReconnectTs = 0;
   function tryInstantRadioReconnect(reason) { return;
     const isPlayingUi = document.getElementById("hudPlayBtn")?.textContent === "⏸";
@@ -254,7 +254,7 @@
     if (mode === "radio") setTimeout(() => tryInstantRadioReconnect("dropped"), 1000);
   });
 
-  // --- v1.0.73: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
+  // --- v1.0.75: Progress Bar Fix, Wave-Stage Swipe, Wi-Fi/Data Bell Chime & AudioFocus ---
   function fmtSec53(s) {
     if (!isFinite(s) || s < 0) return "--:--";
     return String(Math.floor(s/60)).padStart(2,"0") + ":" + String(Math.floor(s%60)).padStart(2,"0");
@@ -470,11 +470,13 @@
     <div id="historyGrid" style="display:grid;grid-template-columns:1fr 1fr;gap:10px;"></div>
   </div>
 
+  
+  <div id="page-saved-searches" class="app-page" style="overflow-y:auto;padding:12px;"><div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px;"><button onclick="goPage('home')" style="min-height:38px;padding:6px 12px;border-radius:10px;font-size:13px;">← Search</button><strong style="font-size:15px;">Saved Searches</strong><select id="ssRetainSel" onchange="setSavedSearchDays(this.value)" style="min-height:38px;padding:5px 8px;border-radius:10px;background:rgba(15,23,42,0.85);color:#e2e8f0;border:1px solid rgba(45,212,191,0.35);font-size:12px;"><option value="7">Keep 7d</option><option value="10">Keep 10d</option></select></div><div id="savedSearchList"></div></div>
   <div id="page-settings" class="app-page" style="overflow-y:auto;">
 
         <div style="margin:12px 0;padding:12px;border:1px solid rgba(45,212,191,0.35);border-radius:12px;text-align:center;">
           <button id="otaBtn" onclick="checkRADoiUpdate()" style="padding:10px 18px;border-radius:10px;border:1px solid #2dd4bf;background:rgba(45,212,191,0.18);color:#fff;font-weight:600;width:100%;">↻ Check for App Update</button>
-          <div id="otaStatus" style="margin-top:6px;font-size:12px;opacity:0.85;">Current: v1.0.73</div>
+          <div id="otaStatus" style="margin-top:6px;font-size:12px;opacity:0.85;">Current: v1.0.75</div>
         </div>
 
     <div class="glass">
@@ -710,7 +712,7 @@ bindSwipe("page-pins", stepPin);
 bindSwipe("page-results", stepRes);
 (function() { const st = document.getElementById("waveStage"); let lt = 0, tm = null; st.addEventListener("pointerup", e => { if (e.target.closest("button")) return; const now = Date.now(), r = st.getBoundingClientRect(), left = (e.clientX - r.left) < r.width / 2; if (now - lt < 320) { clearTimeout(tm); lt = 0; if (left) stagePrev(); else stageNext(); } else { lt = now; tm = setTimeout(() => { const h = document.getElementById("ytHud"); h.classList.contains("show") ? h.classList.remove("show") : showHud(); }, 280); } }); })();
 
-  // --- v1.0.73: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
+  // --- v1.0.75: Multi-Source Open Search (RadioBrowser Name+Tag + Audius + Internet Archive) + Live Watchdog ---
   async function searchOpenRadio(q) {
     const clean = q.trim();
     const tagQ = clean.toLowerCase().replace(/\s+/g, "");
@@ -848,7 +850,7 @@ bindSwipe("page-results", stepRes);
     }
   }, 4000);
 
-  // --- v1.0.73: Long-Press Drag-and-Drop Tile Reordering ---
+  // --- v1.0.75: Long-Press Drag-and-Drop Tile Reordering ---
   (function attachTileDragReorder() {
     const grid = document.getElementById("pinGrid");
     if (!grid) return;
@@ -919,7 +921,7 @@ bindSwipe("page-results", stepRes);
     }, { passive: true });
   })();
 
-  // --- v1.0.73: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
+  // --- v1.0.75: Cross-Page Tile Move + Edge-Flip Drag + AIR News 24/7 Resolver ---
   function shiftPinOrder(globalIdx, delta) {
     const pins = getPins();
     const catItems = pins.map((p, i) => ({ p, i })).filter(x => (x.p.category || "General") === actCat);
@@ -969,7 +971,7 @@ bindSwipe("page-results", stepRes);
 
 
 
-  // --- v1.0.73: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
+  // --- v1.0.75: Reactive Graphical Equaliser (Web Audio Analyser + Live Fallback) ---
   (function initGraphicalEqualiser() {
     const canvas = document.getElementById("eqCanvas");
     if (!canvas) return;
@@ -1052,7 +1054,7 @@ bindSwipe("page-results", stepRes);
   })();
 
 
-  // --- v1.0.73: Permanent Self-Healing Failover for Broken Radio Streams ---
+  // --- v1.0.75: Permanent Self-Healing Failover for Broken Radio Streams ---
   const RADoiBackups = [
     { match: /air\s*news|all\s*india\s*radio\s*news|akashvani\s*news/i, urls: [
       "https://airhlspush.pc.cdn.bitgravity.com/httppush/hlspbaudio002/hlspbaudio00264kbps.m3u8",
@@ -1113,7 +1115,7 @@ bindSwipe("page-results", stepRes);
   });
 
 
-  // --- v1.0.73: In-App GitHub OTA Update Checker ---
+  // --- v1.0.75: In-App GitHub OTA Update Checker ---
   async function checkRADoiUpdate() {
     const statusEl = document.getElementById("otaStatus");
     if (statusEl) statusEl.textContent = "Checking GitHub for updates...";
@@ -1122,7 +1124,7 @@ bindSwipe("page-results", stepRes);
       const data = await res.json();
       const latestTag = data.tag_name || "";
       const apk = (data.assets || []).find(a => a.name && a.name.endsWith(".apk"));
-      const curVer = "v1.0.73";
+      const curVer = "v1.0.75";
       if (latestTag && latestTag !== curVer && apk && apk.browser_download_url) {
         if (statusEl) statusEl.textContent = "New version " + latestTag + " found! Opening download...";
         window.open(apk.browser_download_url, "_system");
@@ -1134,7 +1136,7 @@ bindSwipe("page-results", stepRes);
     }
   }
 
-  // --- v1.0.73: Recent History Page + Swipe from Player + Extra Free Music Source ---
+  // --- v1.0.75: Recent History Page + Swipe from Player + Extra Free Music Source ---
   const RADoiHistKey = "radoi_history_v1";
 
   function getRadoiHistory() {
@@ -1275,6 +1277,18 @@ bindSwipe("page-results", stepRes);
       return [];
     }
   }
+
+
+const SS_KEY="radoi_saved_searches_v1",SS_DAYS_KEY="radoi_saved_search_days";
+function getSavedSearchDays(){return parseInt(localStorage.getItem(SS_DAYS_KEY)||"7",10)===10?10:7;}
+function setSavedSearchDays(v){const d=parseInt(v,10)===10?10:7;try{localStorage.setItem(SS_DAYS_KEY,String(d));}catch(e){}pruneSavedSearches();renderSavedSearches();if(typeof toast==="function")toast("Keeping searches for "+d+" days");}
+function getSavedSearches(){try{return JSON.parse(localStorage.getItem(SS_KEY)||"[]");}catch(e){return [];}}
+function pruneSavedSearches(){const c=Date.now()-getSavedSearchDays()*86400000,l=getSavedSearches().filter(x=>x&&x.ts>=c);try{localStorage.setItem(SS_KEY,JSON.stringify(l.slice(0,60)));}catch(e){}return l;}
+function v75SaveSnapshot(rawQ){const q=(rawQ||(document.getElementById("qInput")&&document.getElementById("qInput").value)||"").trim();if(!q)return;const r=Array.isArray(radHits)?radHits.slice(0,24):[],s=Array.isArray(songHits)?songHits.slice(0,24):[];if(!r.length&&!s.length)return;const l=pruneSavedSearches().filter(x=>(x.q||"").toLowerCase()!==q.toLowerCase());l.unshift({q,dateKey:new Date().toISOString().slice(0,10),ts:Date.now(),rad:r,sng:s});try{localStorage.setItem(SS_KEY,JSON.stringify(l.slice(0,60)));}catch(e){}}
+function restoreSavedSearch(i){const it=pruneSavedSearches()[i];if(!it)return;radHits=it.rad||[];songHits=it.sng||[];const ql=document.getElementById("qLabel");if(ql)ql.textContent='"'+it.q+'"';const rc=document.getElementById("radCount");if(rc)rc.textContent=radHits.length+" radio channels found";const sc=document.getElementById("songCount");if(sc)sc.textContent=songHits.length+" songs found";if(typeof goPage==="function")goPage("choices");}
+function renderSavedSearches(){const sel=document.getElementById("ssRetainSel");if(sel)sel.value=String(getSavedSearchDays());const box=document.getElementById("savedSearchList");if(!box)return;const l=pruneSavedSearches();if(!l.length){box.innerHTML='<div class="glass" style="padding:20px;text-align:center;opacity:0.75;">No saved searches yet.</div>';return;}const g={},tk=new Date().toISOString().slice(0,10);l.forEach((it,i)=>{const k=it.dateKey||"Earlier";(g[k]=g[k]||[]).push({it,i});});box.innerHTML=Object.keys(g).sort().reverse().map(k=>'<div style="margin-bottom:14px;"><div style="font-size:12px;opacity:0.75;margin:0 0 6px 2px;font-weight:600;">'+(k===tk?"Today • "+k:k)+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">'+g[k].map(({it,i})=>'<div class="pin-tile glass" onclick="restoreSavedSearch('+i+')" style="margin-bottom:0;cursor:pointer;"><div class="pin-title">'+String(it.q||"").replace(/</g,"&lt;")+'</div><div style="font-size:11px;opacity:0.78;margin-top:6px;">📡 '+(it.rad||[]).length+' • 🎧 '+(it.sng||[]).length+'</div></div>').join("")+'</div></div>').join("");}
+if(typeof doSearch==="function"){const _o=doSearch;doSearch=function(oq){const q=(oq||(document.getElementById("qInput")&&document.getElementById("qInput").value)||"").trim();const r=_o(oq);setTimeout(()=>v75SaveSnapshot(q),2500);setTimeout(()=>v75SaveSnapshot(q),5000);return r;};}
+(function(){let sx=0,sy=0;const pH=document.getElementById("page-home");if(pH){pH.addEventListener("touchstart",e=>{if(e.touches&&e.touches[0]){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}},{passive:true});pH.addEventListener("touchend",e=>{if(!e.changedTouches||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(dx<-60&&Math.abs(dx)>Math.abs(dy)*1.3){renderSavedSearches();if(typeof goPage==="function")goPage("saved-searches");}},{passive:true});}const pS=document.getElementById("page-saved-searches");if(pS){pS.addEventListener("touchstart",e=>{if(e.touches&&e.touches[0]){sx=e.touches[0].clientX;sy=e.touches[0].clientY;}},{passive:true});pS.addEventListener("touchend",e=>{if(!e.changedTouches||!e.changedTouches[0])return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(dx>60&&Math.abs(dx)>Math.abs(dy)*1.3&&typeof goPage==="function")goPage("home");},{passive:true});}})();
 
 </script>
 
